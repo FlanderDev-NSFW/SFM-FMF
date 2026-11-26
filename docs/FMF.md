@@ -182,9 +182,12 @@ are the installed builds, nothing rebuilt):
 - RestraintHub's 74 unit tests pass against the split sources (`tests/RestraintHub.Tests`), FMF's 45.
 
 **Found on the way:**
-- `./tools/dev.ps1 deploy FMF` reads the project reference `..\RestraintHub\RestraintHub.csproj` as the *old* RestraintHub mod
-  (`mods/RestraintHub`) and deploys that over the shim; the shim had to be copied in after deploying. The kit's deploy / package must learn
-  that FMF carries its own RestraintHub.
+- `./tools/dev.ps1 deploy FMF` read the project reference `..\RestraintHub\RestraintHub.csproj` as the *old* RestraintHub mod
+  (`mods/RestraintHub`) and deployed that over the shim; the shim had to be copied in after deploying. **Fixed in the kit (2026-11-26):** a
+  project reference inside the mod's own `src/` is a plugin the mod ships (`ModDependencies.Bundled`): `deploy` / `cycle FMF` put
+  `src/RestraintHub` into `plugins/RestraintHub`, and `package FMF` adds `BepInEx/plugins/RestraintHub/` (DLL, XML docs, licence) to the
+  zip. Still: deploying a restraint mod (they need the hub by `SfmUsesRestraintHub`) deploys `mods/RestraintHub` 2.4 over it - deploy
+  FMF last while both exist.
 - The hub panel's last visible row can sit half under the list's edge; a click there did nothing (once with Spreader Bar). The old panel,
   to be replaced by FMF's UI.
 
