@@ -48,7 +48,8 @@ namespace FMF.Logic
         }
 
         /// <param name="gameRecords">series -> how many records the game itself has in it</param>
-        /// <param name="savedUids">every id in the save's costume tables</param>
+        /// <param name="savedUids">every id the save file holds in its costume tables (<see cref="SavedCostumeTables"/>) - not the
+        /// loaded tables, where the game adds an entry for every record it has (mods' records too, when they are appended at the title)</param>
         /// <param name="outfits">Cosplay Loader's outfits now, in its order</param>
         /// <param name="wornInSave">whether the save has that id equipped</param>
         public static Plan Make(IReadOnlyDictionary<int, int> gameRecords, IEnumerable<int> savedUids, IReadOnlyList<ClOutfit> outfits, Func<int, bool> wornInSave)

@@ -5,6 +5,7 @@ using ExposureUnnoticed2.Object3D.Player.Scripts;
 using ExposureUnnoticed2.Object3D.Player.Scripts.Costume;
 using ExposureUnnoticed2.Scripts.Base;
 using ExposureUnnoticed2.Scripts.InGame;
+using ExposureUnnoticed2.Scripts.UI;
 using FMF.Logic;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -69,11 +70,12 @@ namespace FMF.Clothing
                           postfix: new HarmonyMethod(me, nameof(TransPostfix)));
         }
 
-        /// <summary>Appends the records once the game's costume list is loaded; true once done.</summary>
+        /// <summary>Appends the records once the game's costume list is loaded (at the title, see <see cref="InitializeAtTitle"/>);
+        /// true once done.</summary>
         public static bool TryAdd()
         {
             if (_added) return true;
-            var series = MCosplay.dict;
+            var series = MCosplay.dict ?? InitializeAtTitle();
             if (series == null) return false;
             ClLegacy.RegisterPacks(series);
             foreach (var item in _items)
@@ -103,6 +105,31 @@ namespace FMF.Clothing
             Plugin.Logger.LogInfo("[SFM-ACCEPT] clothing: " + Status);
             Wardrobe.ToGameTable();
             return true;
+        }
+
+        private static bool _initTried;
+
+        /// <summary>
+        /// The game's costume list (<c>MCosplay.dict</c>) is lazy: without Cosplay Loader it stays null at the title and is made only
+        /// during the first load, so FMF's records came after it and the load gave them no entries (spike 2). Initialised once when the
+        /// title menu is up - as Cosplay Loader's injection there does, and NipplePiercings 1.0.3 - the records are appended before any
+        /// load and the game makes their entries itself. Not with Cosplay Loader installed: it initialises the list itself, and a mod that
+        /// initialises it first gets its records before the loader's outfits, whose ids the loader keeps in the save (observed with
+        /// NipplePiercings 2026-11-26); left to it, FMF appends after them.
+        /// </summary>
+        private static Il2CppSystem.Collections.Generic.Dictionary<CosplayType, RCosplay> InitializeAtTitle()
+        {
+            if (_initTried || TitleSceneView.Instance == null) return null;
+            _initTried = true;
+            if (ClLegacy.Installed) return null;
+            try
+            {
+                MCosplay.CheckInitialize();
+                Plugin.Logger.LogInfo("[SFM-ACCEPT] clothing: the game's costume list initialised at the title (" +
+                                      (MCosplay.dict == null ? "still empty" : MCosplay.dict.Count + " series") + ")");
+            }
+            catch (Exception e) { Plugin.Logger.LogWarning("clothing: the game's costume list could not be initialised at the title, the records come after the load: " + e.Message); }
+            return MCosplay.dict;
         }
 
         private static Dictionary<CosplayType, List<ClothingItem>> GroupBySeries()
@@ -161,31 +188,17 @@ namespace FMF.Clothing
         {
             var data = GameState.GameStateData;
             if (data == null) return;
-            var owned = data.PlayerCosplayPartsDict;
-            var effects = data.CosplayPartsReinforceEffectDict;
-            var locks = data.CosplayReinforceLockState;
-            Il2CppSystem.Collections.Generic.Dictionary<int, Il2CppStructArray<int>> defaults = null;
-            int lockLength = -1;
+            var entries = new RecordEntries(data);
+            var what = new List<string>();
+            int added = 0;
             foreach (var item in _items)
-            {
-                if (!item.Added) continue;
-                if (owned != null && !owned.ContainsKey(item.Uid)) owned[item.Uid] = false;
-                if (effects != null && !effects.ContainsKey(item.Uid))
-                {
-                    defaults = defaults ?? GameStateFacade.CreateDefaultReinforceEffectCosplayParts();
-                    effects[item.Uid] = defaults != null && defaults.ContainsKey(item.Uid) ? defaults[item.Uid] : new Il2CppStructArray<int>(3);
-                }
-                if (locks != null && !locks.ContainsKey(item.Uid))
-                {
-                    if (lockLength < 0)
-                    {
-                        lockLength = 4; // the game's entries have 4 (observed); take the length from one of them
-                        foreach (var kv in locks) { if (kv.Value != null) lockLength = kv.Value.Length; break; }
-                    }
-                    locks[item.Uid] = new Il2CppStructArray<bool>(lockLength);
-                }
-            }
+                if (item.Added) added += entries.Write(item.Uid, reset: false, what);
+            if (added == 0) return;
+            EntriesAdded += added;
+            Plugin.Logger.LogInfo("[SFM-ACCEPT] clothing: " + added + " entries of FMF records added (the game had not made them): " + string.Join(", ", what));
         }
+
+        public static int EntriesAdded; // diagnostics: entries EnsureEntries added since the start
 
         // --- hooks (each fails open: on an exception the game's own code runs) -------------------------------------------------
 

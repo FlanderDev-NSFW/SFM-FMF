@@ -91,9 +91,60 @@ untouched):** the game creates a record's enhancement entries when it loads a sl
 `MCosplay.dict` is lazy (null at the title). Cosplay Loader injects at the title and so initialises it there; then NipplePiercings
 adds its records before the load and gets entries (fine). Without Cosplay Loader its records come after the load: no entries, broken.
 Calling `MCosplay.CheckInitialize()` at the title without Cosplay Loader made it fine again. FMF has the same timing (its records were
-added during the stage start in spike 2, which is why `EnsureEntries` was needed); next step for FMF: initialise `MCosplay` and add its
-records at the title, keep `EnsureEntries` as the safety net.
+added during the stage start in spike 2, which is why `EnsureEntries` was needed); done for FMF in "Records at the title" below.
 
 **Not checked yet:** an outfit whose GLB passes FMF's check but fails one of the loader's deeper ones (accessor types) - the counts would
 then differ and the series is reported, not mis-mapped; a save from a game with Cosplay Loader and another mod that leaves ids in the
 save (reported as a count mismatch).
+
+## Records at the title (2026-11-26, L3)
+
+**Why:** spike 2 found that the game makes a record's enhancement entries on a load only for the records it has then, and that
+`MCosplay.dict` is null at the title without Cosplay Loader - FMF's records came after the load and lived on `EnsureEntries`.
+
+**How:**
+- `CostumeRecords.InitializeAtTitle` (as NipplePiercings 1.0.3): once the title menu is up (`TitleSceneView.Instance`) and the list is
+  still null, `MCosplay.CheckInitialize()` once (a failure is logged once; the records then come after the load as before). `TryAdd`
+  appends them there. **Not with Cosplay Loader installed** (`ClLegacy.Installed`): it initialises the list itself, and a mod that does
+  it first gets its records before the loader's outfits, whose ids the loader keeps in the save. FMF then appends after them.
+- **The migration reads the save file** (`Logic/SavedCostumeTables.cs`, `ClLegacy.ReadSlot`). With the records there before the load,
+  the game gives them entries in the loaded tables, so those tables are no longer "what the save holds". First run, still going by the
+  tables: FMF's, NipplePiercings' and PaimonPiercings' ids (10033..10046) were reported as Cosplay Loader outfits "NOT carried over" and
+  taken out, and FMF's own pack records 170004 / 170005 (the same numbers as the loader's) were taken for the loader's; the three safety
+  nets put back 9 + 24 + 2 entries. Now: `ES3.LoadRawString(SaveRapper.currentDataPath)`, the ids of the four tables at the top level of
+  `GameStateData` (bare integer keys; tables of the same name inside loadouts are skipped). A slot without a file (a new game loads its
+  empty slot first) has nothing to migrate. If the file cannot be read: the loaded tables without the ids of the records there are now,
+  with a warning (a loader id with such a number is missed then).
+- A leftover id that a record has now (FMF registers the packs' outfits, so usually the same numbers) gets the game's default entries
+  (`RecordEntries.Write(reset: true)`); the others are taken out as before. What she wore of them still comes from the save's
+  equipped table (read from the file too).
+- `Wardrobe.ToGameTable` writes the worn set before the safety net: on a load the game makes **no equipped entry** for a record the
+  save lacks (after `load-save 0`, `EnsureEntries` added only "10033 equipped"; the effects and lock state of 10033 the game had made).
+  `EnsureEntries` now names what it adds (`[SFM-ACCEPT] clothing: N entries of FMF records added ...: <uid> <table>`) and counts it
+  (`Plugin.Status`: "entries added by FMF").
+
+**Evidence** (dev copy; snapshot `fmf-title-before`, restored afterwards, `snapshot diff`: no changes; NipplePiercings 1.0.3 with the
+crystal worn and PaimonPiercings worn in every run below):
+- **No Cosplay Loader**, launch -> title: "the game's costume list initialised at the title (21 series)", FMF's records appended there
+  (10033; Sweater 170004 / 170005 for the two packs), then NipplePiercings (10034..10045) and PaimonPiercings (10046).
+  - `load-save 0`: at the closet (0.22, 0.01, -1.83), piercings drawn (screenshot), 0 exceptions in the 120 frames after it, FMF's
+    safety net added 0 and the piercing mods' none. Migration: 170004 / 170005 carried over (slot 0 was written with Cosplay Loader:
+    its two outfits, neither worn), the old leftovers in GeneralHead / SuccubusCosplay / Glossy reported and taken out, "2 that records
+    have now set back to the game's defaults (save file: 207 costume ids)".
+  - New Game (Original, empty slot 4): at home (0, 0, 0) (screenshot), 0 exceptions, the game made all three entries for every mod
+    record itself (FMF added 0), "nothing to migrate (no save file yet (a new game))".
+- **With Cosplay Loader:** no initialisation by FMF (negative control for the gate); "[CosplayInject] Injected 2 part(s) into 'Sweater'"
+  comes before FMF's record, then the piercing mods. Slot 0 at the closet, New Game at home: 0 exceptions, 0 errors each, nothing added.
+- **Spike 2's migration** (snapshot `cl-written`: PetCollar worn, saved with Cosplay Loader; the loader parked):
+  - negative control without FMF: 279 "PartsRecordsのLengthを超えています id:5 records.Length:4" in 120 frames and a
+    NullReferenceException in `CalcCostumeEffect` during the stage's costume setup (she was placed this time - the piercing mods'
+    title initialisation; in spike 2 she stood outside the map).
+  - with FMF: "carried over 170004 = cl/ChainCollar/ChainCollar, 170005 = cl/PetCollar/PetCollar (worn)", "load: 1 worn
+    (cl/PetCollar/PetCollar)", 170005 equipped in the game's table, at the closet, 0 exceptions, no safety net added anything.
+  - saved by closing the closet: FMF 9 / NipplePiercings 36 / PaimonPiercings 3 entries kept out. The slot file (decrypted, read with
+    `SavedCostumeTables`) went from 207 to 188 ids: exactly the 19 leftovers gone, no new id; `FMF.Worn` = cl/PetCollar/PetCollar.
+- Unit tests: `SavedCostumeTables` (the game's layout, nested tables skipped, a null table, a file cut at any point refused, a key that
+  is not a number) - 45 pass. The reader on the real slot 0: 207 ids in 7 ms.
+
+**Not checked yet:** the fallback when the slot file cannot be read (only by reasoning); a loader id that now belongs to *another* mod's
+record (the reset path ran for FMF's records only); a second load in the same running game after the migration.

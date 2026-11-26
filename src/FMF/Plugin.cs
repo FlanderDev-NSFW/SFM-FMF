@@ -49,7 +49,7 @@ namespace FMF
         }
 
         /// <summary>Diagnostics for the dev bridge: game get 'FMF.Plugin::Status'.</summary>
-        public static string Status => "records: " + CostumeRecords.Status + " | wardrobe: " + Wardrobe.Status() + " | last save stripped " + CostumeRecords.Stripped
+        public static string Status => "records: " + CostumeRecords.Status + " | entries added by FMF: " + CostumeRecords.EntriesAdded + " | wardrobe: " + Wardrobe.Status() + " | last save stripped " + CostumeRecords.Stripped
                                      + " | body objects: " + BodyObjects.Status + " | packs: " + ClLegacy.Packs + " | migration: " + ClLegacy.LastMigration;
     }
 

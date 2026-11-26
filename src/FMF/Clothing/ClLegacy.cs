@@ -4,6 +4,7 @@ using System.IO;
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using ExposureUnnoticed2.Master.Cosplay;
+using ExposureUnnoticed2.Scripts.Base;
 using ExposureUnnoticed2.Scripts.InGame;
 using FMF.Logic;
 
@@ -98,6 +99,7 @@ namespace FMF.Clothing
             if (series == null) { LastMigration = "the game's costume list is not loaded: not checked"; Plugin.Logger.LogWarning("migration: " + LastMigration); return; }
 
             var gameRecords = new Dictionary<int, int>();
+            var current = new HashSet<int>(); // ids of the records past the game's own that exist now (mods', appended at the title)
             foreach (var kv in series)
             {
                 var parts = kv.Value == null ? null : kv.Value.PartsRecords;
@@ -105,32 +107,89 @@ namespace FMF.Clothing
                 // The game's records are assets from its files (positive instance ids); records a mod made at runtime are negative.
                 while (parts != null && own < parts.Length && parts[own] != null && parts[own].GetInstanceID() > 0) own++;
                 gameRecords[(int)kv.Key] = own;
+                for (int i = own; parts != null && i < parts.Length; i++)
+                    if (parts[i] != null) current.Add(parts[i].UniqueId);
             }
-            var saved = new List<int>();
             var owned = data.PlayerCosplayPartsDict;
             var effects = data.CosplayPartsReinforceEffectDict;
             var locks = data.CosplayReinforceLockState;
             var options = data.CosplayPartsOptionDataDict;
-            if (owned != null) foreach (int k in owned.Keys) saved.Add(k);
-            if (effects != null) foreach (int k in effects.Keys) saved.Add(k);
-            if (locks != null) foreach (int k in locks.Keys) saved.Add(k);
-            if (options != null) foreach (int k in options.Keys) saved.Add(k);
 
-            var plan = ClMigration.Make(gameRecords, saved, Outfits(), uid => owned != null && owned.ContainsKey(uid) && owned[uid]);
-            if (plan.Leftovers.Count == 0) { LastMigration = "nothing to migrate"; return; }
+            // The ids the save holds - from the slot file: the game's tables also have an entry for every record there is now (the
+            // records are appended at the title), and a Cosplay Loader id can be the number of one of them.
+            IEnumerable<int> saved;
+            Func<int, bool> wornInSave;
+            string source;
+            if (ReadSlot(out var file, out string why))
+            {
+                saved = file.Ids;
+                wornInSave = file.IsEquipped;
+                source = why;
+            }
+            else
+            {
+                var keys = new HashSet<int>();
+                if (owned != null) foreach (int k in owned.Keys) keys.Add(k);
+                if (effects != null) foreach (int k in effects.Keys) keys.Add(k);
+                if (locks != null) foreach (int k in locks.Keys) keys.Add(k);
+                if (options != null) foreach (int k in options.Keys) keys.Add(k);
+                keys.ExceptWith(current);
+                saved = keys;
+                wornInSave = uid => owned != null && owned.ContainsKey(uid) && owned[uid];
+                source = "the game's tables without the " + current.Count + " ids records have now - the save file could not be read (" + why + ")";
+                Plugin.Logger.LogWarning("migration: going by " + source + "; a Cosplay Loader id with the number of such a record is missed");
+            }
+
+            var plan = ClMigration.Make(gameRecords, saved, Outfits(), wornInSave);
+            if (plan.Leftovers.Count == 0) { LastMigration = "nothing to migrate (" + source + ")"; return; }
             foreach (var m in plan.Mapped)
                 if (m.Worn) worn.Set(m.ItemId, true);
+            var entries = new RecordEntries(data);
+            int reset = 0;
             foreach (int uid in plan.Leftovers)
             {
+                if (current.Contains(uid))
+                {
+                    // A record has this number now: the saved values are the loader's outfit's, the record gets the game's defaults.
+                    entries.Write(uid, reset: true);
+                    reset++;
+                    continue;
+                }
                 if (owned != null) owned.Remove(uid);
                 if (effects != null) effects.Remove(uid);
                 if (locks != null) locks.Remove(uid);
                 if (options != null) options.Remove(uid);
             }
-            LastMigration = plan.Describe(s => ((CosplayType)s).ToString()) + "; " + plan.Leftovers.Count + " ids taken out of the game's tables";
+            LastMigration = plan.Describe(s => ((CosplayType)s).ToString()) + "; " + (plan.Leftovers.Count - reset) + " ids taken out of the game's tables"
+                          + (reset > 0 ? ", " + reset + " that records have now set back to the game's defaults" : "") + " (" + source + ")";
             Plugin.Logger.LogInfo("[SFM-ACCEPT] migration: " + LastMigration);
             foreach (var gap in plan.Unmapped)
                 Plugin.Logger.LogWarning("migration: Cosplay Loader outfits in " + (CosplayType)gap.Series + " could not be carried over: " + gap.Reason);
+        }
+
+        /// <summary>The costume ids of the slot just loaded, from its file (Easy Save 3 decrypts it with the game's settings); on
+        /// success <paramref name="what"/> says where they came from, else why they could not be read.</summary>
+        private static bool ReadSlot(out SavedCostumeTables tables, out string what)
+        {
+            tables = null;
+            string path = SaveRapper.currentDataPath;
+            if (string.IsNullOrEmpty(path)) { what = "no slot path"; return false; }
+            string text;
+            try
+            {
+                // A new game loads its (empty) slot too, before there is a file [observed 2026-11-26]: nothing saved, nothing to migrate.
+                if (!ES3.FileExists(path))
+                {
+                    tables = new SavedCostumeTables();
+                    what = "no save file yet (a new game)";
+                    return true;
+                }
+                text = ES3.LoadRawString(path);
+            }
+            catch (Exception e) { what = path + ": " + e.Message; return false; }
+            if (!SavedCostumeTables.TryRead(text, out tables, out what)) { what = path + ": " + what; return false; }
+            what = "save file: " + tables.Ids.Count + " costume ids";
+            return true;
         }
     }
 }

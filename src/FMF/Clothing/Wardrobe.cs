@@ -60,22 +60,26 @@ namespace FMF.Clothing
             catch (Exception e) { Plugin.Fail("wardrobe: save", e); }
         }
 
-        /// <summary>After a load: the loaded worn set into the game's table (once the records exist), and entries for every record.</summary>
+        /// <summary>After a load: the loaded worn set into the game's equipped table (once the records exist) - the game makes no
+        /// equipped entry for a record the save does not have (observed 2026-11-26), it is FMF's - then the safety net for the
+        /// other entries (<see cref="CostumeRecords.EnsureEntries"/>).</summary>
         public static void ToGameTable()
         {
             var data = GameState.GameStateData;
             if (data == null || data.PlayerCosplayPartsDict == null) return;
             CheckOwner(data.Pointer);
-            CostumeRecords.EnsureEntries();
-            if (!_toTable) return;
-            bool any = false;
-            foreach (var item in CostumeRecords.Items)
+            if (_toTable)
             {
-                if (!item.Added) continue;
-                data.PlayerCosplayPartsDict[item.Uid] = Worn.Contains(item.Id);
-                any = true;
+                bool any = false;
+                foreach (var item in CostumeRecords.Items)
+                {
+                    if (!item.Added) continue;
+                    data.PlayerCosplayPartsDict[item.Uid] = Worn.Contains(item.Id);
+                    any = true;
+                }
+                if (any) _toTable = false;
             }
-            if (any) _toTable = false;
+            CostumeRecords.EnsureEntries();
         }
 
         /// <summary>Before a save: what the game has worn now, for every installed FMF item (ids of missing items stay as loaded).</summary>
