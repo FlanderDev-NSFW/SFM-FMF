@@ -248,3 +248,40 @@ builds installed there (Binders / Hogtie / SpreaderBar / WallRestraint / Yoke 2.
   `police_hunt`, `CaughtRestrained`, `Dial A Kidnapper` while testing there.
 - For the release zip: a `README.md` in `plugins/RestraintHub` saying it belongs to FMF would replace the old hub's README.
 
+## Spike 5, part 1 - a glTF reader (2026-11-26, L1)
+
+**Why:** Cosplay Loader outfits without the loader are worn but not drawn; FMF needs its own GLB reading (the loader's code has no
+known licence, so it is written from the Khronos glTF 2.0 specification).
+
+**What** (`src/FMF/Logic/Gltf/`, plain C#, no Unity):
+- `GlbFile` - the GLB container (header, JSON chunk, BIN chunk, other chunks skipped).
+- `GltfModel` - the JSON as objects (System.Text.Json, which the game's runtime has), every index reference checked; errors name the
+  property ("nodes[0].mesh = 7, but meshes has 0 entries").
+- `GltfData` - buffers (BIN chunk, base64 data URIs, files next to the model through a callback; no `..` or rooted paths) and the
+  accessor reader: byteStride or tightly packed, matrix columns of 1- / 2-byte components padded to 4 bytes, normalized integers,
+  an accessor without a bufferView = zeros, sparse values, bounds checks naming the accessor.
+- `SkinnedPart` - one skinned primitive: positions, normals / tangents / UV0 when present, 4 joints + weights per vertex (weights
+  scaled to sum 1; a weighted joint outside the skin, a negative weight, a vertex without weight are errors), triangles (strips
+  and fans become lists; points / lines refused), the skin's joints by name with parents, rest world matrices and inverse bind
+  matrices, morph target position deltas. `FirstSkinned` = Cosplay Loader's rule. `RestPosed` = the vertices in the file's own
+  rest pose.
+- `UnityAxes` - mirror X like the loader: points (-x, y, z), matrices S M S, rotations (x, -y, -z, w), winding swapped, tangents
+  (-x, y, z, -w) (derived; the loader recalculates tangents), and `FlipV` for textures loaded top row up.
+
+**Evidence:** 48 new unit tests (FMF.Tests 93 / 93): a hand-built skinned triangle with a Hips -> Spine chain (positions, UVs,
+normalized byte weights, joint parents, rest pose, inverse bind, the embedded image, the material), interleaved and sparse accessors,
+normalized types, padded MAT2, strips / fans, a base64 buffer, and broken files (not a GLB, version 1, cut off, glTF 1.0, a dangling
+reference, an index / joint past the end, a vertex without weight, a missing or wrongly typed attribute, an accessor past its view,
+a view past its buffer, a buffer longer than the BIN chunk, a uri outside the folder). Axes: a point moved by a matrix and mirrored
+equals the mirrored point moved by the converted matrix. The installed packs (read from the dev copy, never copied; skipped without a
+game folder, e.g. in CI):
+- ChainCollar: 24,324 vertices, 47,500 triangles, 39 joints, 1 embedded image, read in 15 ms.
+- PetCollar: 8,980 vertices, 17,848 triangles, 68 joints with Hips, Spine, Chest, Neck, PetLeashSeg_000, read in 5 ms.
+- Both match the counts docs/knowledge/cosplay-loader.md recorded earlier from the files. Posed with their rest pose, both are at
+  the game's scale (ring 6 cm across at y 1.07..1.11 m; the leash sticks out forward along +Z to 1.56 / 1.74 m).
+
+**Next (part 2, in game):** build a `SkinnedMeshRenderer` from a `SkinnedPart` (UnityAxes), bind its joints to her bones by name
+(her bones have `PlayerBoneScaleAdjuster` objects between them), the material from the pack's spec on a shader the game has, built
+when first worn and cached; pass = both collars drawn on her and following her while walking, a migrated save shows them, nothing
+without FMF; then time the start and the first equip against Cosplay Loader.
+

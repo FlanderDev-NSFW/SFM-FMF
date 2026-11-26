@@ -6,7 +6,7 @@ using FMF.Logic;
 
 namespace FMF.Tests
 {
-    internal static class Program
+    internal static partial class Program
     {
         private static int _passed, _failed;
 
@@ -31,6 +31,7 @@ namespace FMF.Tests
             ClPackTests();
             ClMigrationTests();
             SavedCostumeTablesTests();
+            GltfTests();
             Console.WriteLine(_passed + " passed, " + _failed + " failed");
             return _failed == 0 ? 0 : 1;
         }
