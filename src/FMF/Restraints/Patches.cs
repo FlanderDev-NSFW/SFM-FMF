@@ -26,7 +26,9 @@ namespace RestraintHub
             Hook(AccessTools.Method(typeof(SaveManager), nameof(SaveManager.Save)), nameof(SavePostfix));
             // Worn items that hold her arms count as the game's handcuffs (GameCuffs).
             Hook(AccessTools.Method(typeof(GameStateFacade), nameof(GameStateFacade.IsAttachSomeHandcuffs)), nameof(SomeHandcuffsPostfix));
-            Hook(AccessTools.PropertyGetter(typeof(GameStateData), nameof(GameStateData.PlayerIsAttachMapHandcuffs)), nameof(MapHandcuffsPostfix));
+            // PlayerIsAttachMapHandcuffs is a field: a MonoMod hook on its interop getter, for mods that read it (GameCuffs).
+            try { GameCuffs.HookMapHandcuffs(); }
+            catch (Exception e) { Plugin.Logger.LogWarning("map handcuff answer not installed (mods reading PlayerIsAttachMapHandcuffs see the real field): " + e.Message); }
             // Which key types "+" / "-" on the player's layout (KeyBindings); optional - without it the key labels still count.
             try { Hook(AccessTools.Method(typeof(UnityEngine.InputSystem.Keyboard), nameof(UnityEngine.InputSystem.Keyboard.OnTextInput)), nameof(TextInputPostfix)); }
             catch (Exception e) { Plugin.Logger.LogWarning("typed-character hook not installed (keys are found by their labels only): " + e.Message); }
@@ -107,7 +109,6 @@ namespace RestraintHub
         }
 
         private static void SomeHandcuffsPostfix(ref bool __result) => GameCuffs.SomeHandcuffsPostfix(ref __result);
-        private static void MapHandcuffsPostfix(ref bool __result) => GameCuffs.MapHandcuffsPostfix(ref __result);
 
         private static void TextInputPostfix(char character)
         {
