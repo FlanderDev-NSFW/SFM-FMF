@@ -240,8 +240,9 @@ builds installed there (Binders / Hogtie / SpreaderBar / WallRestraint / Yoke 2.
 - **WallRestraint refuses every wall while ShockCollar is worn** (not FMF): same spot and pose at `BG_House_04_Collider`, collar on ->
   "the wall is not flat there (11.9 cm bump)", collar off -> "place: ok ... bump 0". ShockCollar draws its collar under a scene root
   object (`/ShockCollar`); WallRestraint's wall probe (`DepthProbe.SampleWithout`) hides only the renderers under the player, so the
-  collar is measured as part of the wall. To fix before ShockCollar is released (parent the collar under the player, or let the probe
-  hide every hub item's renderers).
+  collar is measured as part of the wall. Harness (released) is refused the same way: every mod draws under a DontDestroyOnLoad root.
+  **Fixed in WallRestraint 2.0.1** (`75ffbe4`, the release session, L3): the probe hides every renderer of the DontDestroyOnLoad scene
+  (the map and placed objects are in the stage scene). Committed, not pushed - pushing releases it, the user's call.
 - The first `U` straight after a map change did nothing; after 60 frames it opened the panel (twice). The hub's key reading during the
   stage start - minor.
 - The second copy's missions catch her during tests (the *hunted* hunters handcuffed her and took her to MyPark): park `hunted`,
