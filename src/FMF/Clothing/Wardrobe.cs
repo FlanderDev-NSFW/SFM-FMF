@@ -12,7 +12,7 @@ namespace FMF.Clothing
     /// <summary>
     /// What she wears of FMF's clothing, by item id: saved in the slot under <see cref="SaveKey"/>, handed to the game's equipped
     /// table after a load (the game then equips it like its own costume parts when the stage starts), read back from that table
-    /// right before a save. Draws the worn items (spike: a built shape on her chest bone).
+    /// right before a save.
     /// </summary>
     internal static class Wardrobe
     {
@@ -21,7 +21,6 @@ namespace FMF.Clothing
         public static WornSet Worn = new WornSet();
         private static IntPtr _owner;          // the GameStateData the worn set belongs to (a new game replaces it)
         private static bool _toTable;          // a save was loaded: hand its worn set to the game's table once the records exist
-        private static readonly Dictionary<string, GameObject> _drawn = new Dictionary<string, GameObject>(StringComparer.OrdinalIgnoreCase);
         public static string LastLoad = "-", LastSave = "-"; // diagnostics
 
         public static void Apply(Harmony harmony)
@@ -39,6 +38,7 @@ namespace FMF.Clothing
             {
                 if (IsSystemSave()) return;
                 Worn = WornSet.Parse(SaveRapper.Load(SaveKey, ""), out int skipped);
+                ClLegacy.Migrate(Worn);
                 _owner = GameState.GameStateData == null ? IntPtr.Zero : GameState.GameStateData.Pointer;
                 _toTable = true;
                 LastLoad = Worn.Count + " worn (" + string.Join(", ", Worn.Ids) + ")" + (skipped > 0 ? ", " + skipped + " invalid lines skipped" : "") + ", path=" + SaveRapper.currentDataPath;
@@ -98,36 +98,11 @@ namespace FMF.Clothing
             _toTable = false;
         }
 
-        /// <summary>Each frame: draw what the game has worn, remove what it took off.</summary>
-        public static void Tick()
-        {
-            var player = PlayerController.Instance;
-            var anim = player == null || player.Pca == null ? null : player.Pca.Animator;
-            foreach (var item in CostumeRecords.Items)
-            {
-                bool worn = anim != null && CostumeRecords.WornInGame(item);
-                _drawn.TryGetValue(item.Id, out var shown);
-                if (worn && shown == null && item.Build != null)
-                {
-                    var chest = anim.GetBoneTransform(HumanBodyBones.Chest);
-                    if (chest == null) continue;
-                    _drawn[item.Id] = item.Build(chest);
-                    Plugin.Logger.LogInfo("[SFM-ACCEPT] draw: " + item.Id + " shown");
-                }
-                else if (!worn && shown != null)
-                {
-                    UnityEngine.Object.Destroy(shown);
-                    _drawn.Remove(item.Id);
-                    Plugin.Logger.LogInfo("[SFM-ACCEPT] draw: " + item.Id + " removed");
-                }
-            }
-        }
-
         public static string Status()
         {
             var parts = new List<string>();
             foreach (var item in CostumeRecords.Items)
-                parts.Add(item.Id + ": " + (CostumeRecords.WornInGame(item) ? "worn" : "off") + (_drawn.TryGetValue(item.Id, out var g) && g != null ? ", drawn" : ""));
+                parts.Add(item.Id + ": " + (CostumeRecords.WornInGame(item) ? "worn" : "off") + (BodyObjects.Shown(item) ? ", shown" : ""));
             return "set [" + string.Join(", ", Worn.Ids) + "]; game: " + string.Join("; ", parts) + "; last load " + LastLoad + "; last save " + LastSave;
         }
     }

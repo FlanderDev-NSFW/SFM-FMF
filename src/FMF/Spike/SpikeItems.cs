@@ -26,16 +26,16 @@ namespace FMF.Spike
             });
         }
 
-        private static GameObject BuildBand(Transform chest)
+        private static GameObject BuildBand(Transform bodyObject)
         {
             var go = new GameObject("FMF chest_band");
-            go.transform.SetParent(chest, false);
+            go.transform.SetParent(bodyObject, false);
             go.AddComponent<MeshFilter>().sharedMesh = Ring(0.17f, 0.13f, 0.025f, 48, 8);
             var shader = Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
             var material = new Material(shader);
             material.SetColor("_Color", new Color(1f, 0.1f, 0.8f));
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
-            go.AddComponent<FollowUpright>();
+            go.AddComponent<FollowChest>();
             return go;
         }
 
@@ -67,15 +67,25 @@ namespace FMF.Spike
         }
     }
 
-    /// <summary>Keeps the band level with her body (its parent bone's axes are not known here).</summary>
-    public sealed class FollowUpright : MonoBehaviour
+    /// <summary>Keeps the band at her chest bone, level with her body (the bone's own axes are not known here).</summary>
+    public sealed class FollowChest : MonoBehaviour
     {
-        public FollowUpright(System.IntPtr pointer) : base(pointer) { }
+        public FollowChest(System.IntPtr pointer) : base(pointer) { }
+
+        private Transform _chest;
 
         private void LateUpdate()
         {
-            var root = transform.parent == null ? null : transform.root;
-            if (root != null) transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(root.forward, Vector3.up), Vector3.up);
+            if (_chest == null)
+            {
+                var player = ExposureUnnoticed2.Object3D.Player.Scripts.PlayerController.Instance;
+                var anim = player == null || player.Pca == null ? null : player.Pca.Animator;
+                _chest = anim == null ? null : anim.GetBoneTransform(HumanBodyBones.Chest);
+                if (_chest == null) return;
+            }
+            transform.position = _chest.position;
+            var root = _chest.root;
+            transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(root.forward, Vector3.up), Vector3.up);
         }
     }
 }

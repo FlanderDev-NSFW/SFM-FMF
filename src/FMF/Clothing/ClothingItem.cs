@@ -20,7 +20,7 @@ namespace FMF.Clothing
         public int StrangeBonus;
         public int RpBonus;
         public int DokidokiBonus;
-        /// <summary>Builds what is drawn while worn, under the given parent (her chest bone for now); returns its root.</summary>
+        /// <summary>Builds what is drawn, under the item's body object (which the game switches on while worn); returns its root.</summary>
         public Func<Transform, GameObject> Build;
 
         // set by CostumeRecords

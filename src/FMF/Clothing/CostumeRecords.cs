@@ -75,6 +75,7 @@ namespace FMF.Clothing
             if (_added) return true;
             var series = MCosplay.dict;
             if (series == null) return false;
+            ClLegacy.RegisterPacks(series);
             foreach (var item in _items)
                 if (!series.ContainsKey(item.Series)) return false;
             var added = new List<string>();
@@ -148,13 +149,41 @@ namespace FMF.Clothing
             return item.Added && dict != null && dict.ContainsKey(item.Uid) && dict[item.Uid];
         }
 
-        /// <summary>Every FMF record has an entry in the game's equipped table (the game reads it by key).</summary>
+        /// <summary>
+        /// Every FMF record has the entries the game keeps for each record: equipped (<c>PlayerCosplayPartsDict</c>) and its
+        /// enhancement (<c>CosplayPartsReinforceEffectDict</c>, <c>CosplayReinforceLockState</c>). The game makes them for every record
+        /// only for a new game, not when it loads a slot, and FMF keeps them out of the save - without them
+        /// <c>RCosplayParts.EffectIds</c> throws KeyNotFoundException for a worn record and the stage start stops before she is
+        /// placed (she stood outside the map; spike 2, 2026-11-26).
+        /// </summary>
         public static void EnsureEntries()
         {
-            var dict = GameState.GameStateData?.PlayerCosplayPartsDict;
-            if (dict == null) return;
+            var data = GameState.GameStateData;
+            if (data == null) return;
+            var owned = data.PlayerCosplayPartsDict;
+            var effects = data.CosplayPartsReinforceEffectDict;
+            var locks = data.CosplayReinforceLockState;
+            Il2CppSystem.Collections.Generic.Dictionary<int, Il2CppStructArray<int>> defaults = null;
+            int lockLength = -1;
             foreach (var item in _items)
-                if (item.Added && !dict.ContainsKey(item.Uid)) dict[item.Uid] = false;
+            {
+                if (!item.Added) continue;
+                if (owned != null && !owned.ContainsKey(item.Uid)) owned[item.Uid] = false;
+                if (effects != null && !effects.ContainsKey(item.Uid))
+                {
+                    defaults = defaults ?? GameStateFacade.CreateDefaultReinforceEffectCosplayParts();
+                    effects[item.Uid] = defaults != null && defaults.ContainsKey(item.Uid) ? defaults[item.Uid] : new Il2CppStructArray<int>(3);
+                }
+                if (locks != null && !locks.ContainsKey(item.Uid))
+                {
+                    if (lockLength < 0)
+                    {
+                        lockLength = 4; // the game's entries have 4 (observed); take the length from one of them
+                        foreach (var kv in locks) { if (kv.Value != null) lockLength = kv.Value.Length; break; }
+                    }
+                    locks[item.Uid] = new Il2CppStructArray<bool>(lockLength);
+                }
+            }
         }
 
         // --- hooks (each fails open: on an exception the game's own code runs) -------------------------------------------------
@@ -200,9 +229,13 @@ namespace FMF.Clothing
             return false;
         }
 
-        private static void BeforeSetup()
+        private static void BeforeSetup(PlayerCosplayManager __instance)
         {
-            try { Wardrobe.ToGameTable(); }
+            try
+            {
+                Wardrobe.ToGameTable();
+                BodyObjects.Ensure(__instance == null || __instance.pca == null ? null : __instance.pca.Animator);
+            }
             catch (Exception e) { Plugin.Fail("clothing: before the costume setup", e); }
         }
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using FMF.Logic;
 
 namespace FMF.Tests
@@ -26,8 +28,91 @@ namespace FMF.Tests
             ItemIdTests();
             WornSetTests();
             CoverageTests();
+            ClPackTests();
+            ClMigrationTests();
             Console.WriteLine(_passed + " passed, " + _failed + " failed");
             return _failed == 0 ? 0 : 1;
+        }
+
+        private static readonly Dictionary<string, int> Series = new Dictionary<string, int> { ["GeneralHead"] = 0, ["GeneralUpperBody"] = 1, ["Sweater"] = 17 };
+
+        private static byte[] Glb(string json)
+        {
+            byte[] j = Encoding.UTF8.GetBytes(json);
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(Encoding.ASCII.GetBytes("glTF")); w.Write(2u); w.Write(20 + j.Length);
+            w.Write(j.Length); w.Write(Encoding.ASCII.GetBytes("JSON")); w.Write(j);
+            return ms.ToArray();
+        }
+
+        private const string GoodGltf = "{\"nodes\":[{\"name\":\"root\"},{\"mesh\":0,\"skin\":0}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"JOINTS_0\":1,\"WEIGHTS_0\":2}}]}]}";
+
+        private static string Desc(string model, string glb, string extra = "") =>
+            "{\"modelName\":\"" + model + "\",\"displayName\":\"" + model + " name\",\"categoryType\":\"Sweater\",\"glb\":\"" + glb + "\",\"materialRef\":\"M\"" + extra + "}";
+
+        private static void ClPackTests()
+        {
+            Console.WriteLine("ClPacks");
+            var cats = Series;
+            Check(ClPacks.CheckGlb(new MemoryStream(Glb(GoodGltf))) == null, "a skinned mesh with positions, joints, weights is usable");
+            Check(ClPacks.CheckGlb(new MemoryStream(Glb("{\"nodes\":[{\"mesh\":0}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0}}]}]}"))) == "no node with a mesh and a skin", "a mesh without a skin is not");
+            Check(ClPacks.CheckGlb(new MemoryStream(Glb(GoodGltf.Replace(",\"WEIGHTS_0\":2", "")))) == "the skinned mesh has no WEIGHTS_0", "missing weights named");
+            Check(ClPacks.CheckGlb(new MemoryStream(Encoding.ASCII.GetBytes("not a glb file at all!!"))) == "Not a GLB", "not a GLB");
+            Check(ClPacks.ParseCategory("Sweater", cats) == 17 && ClPacks.ParseCategory("sweater", cats) == 17 && ClPacks.ParseCategory("17", cats) == 17, "category by name, any case, number");
+            Check(ClPacks.ParseCategory("Swaeter", cats) == 0 && ClPacks.ParseCategory("99", cats) == 0, "unknown category = the first series, like the loader");
+            string err;
+            Check(ClPacks.ParseDescriptor("{\"name\":\"A\",\"displayName\":\"A\",\"categoryType\":\"Sweater\",\"glb\":\"a.glb\",\"textures\":{\"baseColor\":\"a.png\"}}", cats, out err) != null, "name + textures.baseColor accepted");
+            Check(ClPacks.ParseDescriptor("{\"modelName\":\"A\",\"categoryType\":\"Sweater\",\"glb\":\"a.glb\",\"materialRef\":\"M\"}", cats, out err) == null && err == "Missing 'displayName'", "missing displayName refused");
+            Check(ClPacks.ParseDescriptor("{\"modelName\":\"A\",\"displayName\":\"A\",\"categoryType\":\"Sweater\",\"glb\":\"a.glb\"}", cats, out err) == null && err == "'materialRef' Required", "no material refused");
+
+            var files = new Dictionary<string, string>
+            {
+                [@"M\B\b.json"] = Desc("B", "b.glb"),
+                [@"M\B\notes.json"] = "{\"something\":1}",
+                [@"M\A\a.cosplay.json"] = Desc("A", "a.glb", ",\"hiddenPartsType\":9"),
+                [@"M\A\other.json"] = Desc("Z", "a.glb"),
+                [@"M\C\c.json"] = Desc("C", "missing.glb"),
+            };
+            var glbs = new Dictionary<string, byte[]> { ["a.glb"] = Glb(GoodGltf), ["b.glb"] = Glb(GoodGltf) };
+            var folders = new List<ClFolder>
+            {
+                new ClFolder { Name = "B", Path = @"M\B", JsonFiles = new[] { @"M\B\b.json", @"M\B\notes.json" } },
+                new ClFolder { Name = "A", Path = @"M\A", CosplayJsonFiles = new[] { @"M\A\a.cosplay.json" }, JsonFiles = new[] { @"M\A\a.cosplay.json", @"M\A\other.json" } },
+                new ClFolder { Name = "C", Path = @"M\C", JsonFiles = new[] { @"M\C\c.json" } },
+            };
+            var notes = new List<string>();
+            var outfits = ClPacks.Scan(folders, f => files[f], path => glbs.TryGetValue(Path.GetFileName(path), out var b) ? new MemoryStream(b) : throw new FileNotFoundException(path), cats, notes);
+            Check(outfits.Count == 2 && outfits[0].ItemId == "cl/B/B" && outfits[1].ItemId == "cl/A/A", "folders in the given order; .cosplay.json wins over other json; ids cl/<folder>/<model>");
+            Check(outfits[1].Covers == 9 && outfits[1].Category == 17 && outfits[1].DisplayName == "A name", "fields read");
+            Check(notes.Count == 2 && notes.Exists(n => n.StartsWith("B/notes.json")) && notes.Exists(n => n.StartsWith("C/c.json: model not usable")), "a non-outfit json and an unreadable model are noted, not counted");
+        }
+
+        private static void ClMigrationTests()
+        {
+            Console.WriteLine("ClMigration");
+            var game = new Dictionary<int, int> { [1] = 33, [17] = 4 };
+            var outfits = new List<ClOutfit>
+            {
+                new ClOutfit { Folder = "ChainCollar", ModelName = "ChainCollar", Category = 17 },
+                new ClOutfit { Folder = "PetCollar", ModelName = "PetCollar", Category = 17 },
+            };
+            var worn = new HashSet<int> { 170005, 10002 };
+            var plan = ClMigration.Make(game, new[] { 10002, 170004, 170005, 170003, 170005 }, outfits, worn.Contains);
+            Check(plan.Mapped.Count == 2 && plan.Mapped[0].Uid == 170004 && plan.Mapped[0].ItemId == "cl/ChainCollar/ChainCollar" && !plan.Mapped[0].Worn
+                  && plan.Mapped[1].ItemId == "cl/PetCollar/PetCollar" && plan.Mapped[1].Worn, "the dev copy's save: PetCollar (the 2nd) worn, by rank");
+            Check(plan.Leftovers.Count == 2 && plan.Unmapped.Count == 0, "the game's own ids are left alone");
+            plan = ClMigration.Make(game, new[] { 170009, 170012 }, outfits, worn.Contains);
+            Check(plan.Mapped.Count == 2 && plan.Mapped[0].Uid == 170009 && plan.Mapped[1].Uid == 170012, "any offset (other mods appended first) and gaps: rank decides");
+            plan = ClMigration.Make(game, new[] { 170004, 170005 }, outfits.GetRange(1, 1), worn.Contains);
+            Check(plan.Mapped.Count == 0 && plan.Unmapped.Count == 1 && plan.Unmapped[0].Uids.Count == 2 && plan.Unmapped[0].Reason.Contains("save has 2") && plan.Leftovers.Count == 2,
+                  "a pack removed since: reported, nothing guessed, both ids still taken out");
+            plan = ClMigration.Make(game, new[] { 990001 }, outfits, worn.Contains);
+            Check(plan.Unmapped.Count == 1 && plan.Unmapped[0].Reason.StartsWith("not a costume series"), "an id outside every series is reported");
+            var bad = new List<ClOutfit> { new ClOutfit { Folder = "Bad|Folder", ModelName = "X", Category = 17 } };
+            plan = ClMigration.Make(game, new[] { 170004 }, bad, worn.Contains);
+            Check(plan.Mapped.Count == 0 && plan.Unmapped.Count == 1 && plan.Unmapped[0].Reason.Contains("cannot be an FMF id"), "a name that cannot be an id is reported");
+            Check(ClMigration.Make(game, new[] { 10000, 170000 }, outfits, worn.Contains).Describe(i => "s" + i) == "nothing to migrate", "a clean save: nothing to do");
         }
 
         private static void ItemIdTests()

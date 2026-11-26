@@ -34,7 +34,7 @@ namespace FMF
             var harmony = new Harmony(PluginGuid);
             CostumeRecords.Apply(harmony);
             Wardrobe.Apply(harmony);
-            ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowUpright>();
+            ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowChest>();
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
             Logger.LogInfo("[SFM-ACCEPT] load: " + PluginName + " " + PluginVersion + " ready (" + CostumeRecords.Items.Count + " clothing items)");
@@ -49,7 +49,8 @@ namespace FMF
         }
 
         /// <summary>Diagnostics for the dev bridge: game get 'FMF.Plugin::Status'.</summary>
-        public static string Status => "records: " + CostumeRecords.Status + " | wardrobe: " + Wardrobe.Status() + " | last save stripped " + CostumeRecords.Stripped;
+        public static string Status => "records: " + CostumeRecords.Status + " | wardrobe: " + Wardrobe.Status() + " | last save stripped " + CostumeRecords.Stripped
+                                     + " | body objects: " + BodyObjects.Status + " | packs: " + ClLegacy.Packs + " | migration: " + ClLegacy.LastMigration;
     }
 
     public sealed class FmfBehaviour : MonoBehaviour
@@ -60,7 +61,7 @@ namespace FMF
         {
             try
             {
-                if (CostumeRecords.TryAdd()) Wardrobe.Tick();
+                if (CostumeRecords.TryAdd()) BodyObjects.Tick();
             }
             catch (Exception e) { Plugin.Fail("update", e); }
         }
