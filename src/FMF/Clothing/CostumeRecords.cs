@@ -151,8 +151,9 @@ namespace FMF.Clothing
 
         /// <summary>
         /// Every FMF record has the entries the game keeps for each record: equipped (<c>PlayerCosplayPartsDict</c>) and its
-        /// enhancement (<c>CosplayPartsReinforceEffectDict</c>, <c>CosplayReinforceLockState</c>). The game makes them for every record
-        /// only for a new game, not when it loads a slot, and FMF keeps them out of the save - without them
+        /// enhancement (<c>CosplayPartsReinforceEffectDict</c>, <c>CosplayReinforceLockState</c>). The game makes them when it loads a slot,
+        /// but only for records that exist then - FMF's are added later unless the costume list was initialised at the title - and FMF
+        /// keeps them out of the save; without them
         /// <c>RCosplayParts.EffectIds</c> throws KeyNotFoundException for a worn record and the stage start stops before she is
         /// placed (she stood outside the map; spike 2, 2026-11-26).
         /// </summary>

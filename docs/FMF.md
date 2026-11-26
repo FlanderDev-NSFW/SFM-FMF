@@ -30,8 +30,8 @@ holds its number, so a save written with FMF loads without it?
   gives (control: shirt on 9, off 0). Drawn on her chest (screenshot); clicking Equip again took it off (trace `... False`).
 - **Save:** closing the closet: "3 entries of FMF records kept out of the game's tables", `FMF.Worn` = the item. Reloaded: worn,
   coverage 9, drawn - **but the reload was broken, and I did not look**: she stood outside the map at (-10.44, -3.39, -23.44) and
-  the game logged ~290 NullReferenceExceptions per 120 frames (found in spike 2). The game makes its enhancement entries for a
-  record only for a new game, and FMF keeps them out of the save, so after a load `RCosplayParts.EffectIds` threw
+  the game logged ~290 NullReferenceExceptions per 120 frames (found in spike 2). The game makes a record's enhancement entries when it
+  loads a slot, but FMF's record was added only after the load (see spike 2, "Why"), so `RCosplayParts.EffectIds` threw
   KeyNotFoundException for the worn record and the stage start stopped before she was placed. Fixed in spike 2
   (`CostumeRecords.EnsureEntries` adds them after every load); re-checked: the same save loads at the closet, 0 errors, coverage 9.
 - **Without FMF** (FMF, NipplePiercings, PaimonPiercings and Cosplay Loader parked outside `plugins/`; Cosplay Loader would delete
@@ -84,8 +84,15 @@ and a skin has a first primitive with POSITION, JOINTS_0 and WEIGHTS_0. An unkno
 
 **Found on the way - NipplePiercings 1.0.2 and PaimonPiercings break loads without Cosplay Loader:** with a piercing worn and
 Cosplay Loader not installed, she spawns outside the map and the game logs ~280 NullReferenceExceptions per 120 frames (control:
-nothing worn - fine). Same cause as FMF's: their records get no enhancement entries after a load. Cosplay Loader hides it. Needs the
-same fix there (follow-up). For all measurements above the two mods were parked.
+nothing worn - fine). For all measurements above the two mods were parked.
+
+**Why (checked on a second game copy, `D:\Repos\sfm-check-game`, exe renamed `SFMCheck.exe`, so the other session's dev copy stayed
+untouched):** the game creates a record's enhancement entries when it loads a slot - but only for records that exist then, and
+`MCosplay.dict` is lazy (null at the title). Cosplay Loader injects at the title and so initialises it there; then NipplePiercings
+adds its records before the load and gets entries (fine). Without Cosplay Loader its records come after the load: no entries, broken.
+Calling `MCosplay.CheckInitialize()` at the title without Cosplay Loader made it fine again. FMF has the same timing (its records were
+added during the stage start in spike 2, which is why `EnsureEntries` was needed); next step for FMF: initialise `MCosplay` and add its
+records at the title, keep `EnsureEntries` as the safety net.
 
 **Not checked yet:** an outfit whose GLB passes FMF's check but fails one of the loader's deeper ones (accessor types) - the counts would
 then differ and the series is reported, not mis-mapped; a save from a game with Cosplay Loader and another mod that leaves ids in the
