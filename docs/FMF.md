@@ -191,8 +191,7 @@ are the installed builds, nothing rebuilt):
 - The hub panel's last visible row can sit half under the list's edge; a click there did nothing (once with Spreader Bar). The old panel,
   to be replaced by FMF's UI.
 
-**Not checked yet:** the placeables (Hogtie, WallRestraint: place, F into them), missions (`RtHub_*`) and the phone app with the split;
-a player who installs FMF over an existing `plugins/RestraintHub` 2.4 (the release must replace that folder's DLL, not add a second one).
+**Checked afterwards:** see "Spike 3's leftovers" below (placeables, missions, phone app, FMF installed over an existing hub).
 
 ## The kit switched over to FMF as the hub (2026-11-26, L3)
 
@@ -212,3 +211,40 @@ registrations; 0 exceptions in 120 frames at the closet; `U` -> panel; click "Sp
 the deploy fix the same cycle deployed FMF without its plugin, the old 2.4.0 loaded and FMF failed with `TypeLoadException:
 RestraintHub.Backend` (the control). New load warnings: none from the switch (Texture_Replacer, ShockCollar's `get_Rig` and the hub's
 `PlayerIsAttachMapHandcuffs` patch warning are the same code as before).
+
+## Spike 3's leftovers - the rest of the hub on FMF (2026-11-26, L3)
+
+On the second game copy (`D:\Repos\sfm-check-game`, `SFM_GAME_DIR`), which plays like a player's game: the restraint mods are the
+builds installed there (Binders / Hogtie / SpreaderBar / WallRestraint / Yoke 2.0.0, Harness 2.1.0, NippleTether 2.1.0, MagicCircle
+0.1.0, ShockCollar 0.2.0) with RestraintHub 2.4.0, Custom Missions v2, BreastPhysics, NipplePiercings. Slot 0.
+- **FMF over an installed hub:** the zip from `package FMF` unpacked over the game folder, as a player would. `plugins/RestraintHub`
+  then has one `RestraintHub.dll`, 2.5.0.0 (the zip replaces it in place); files the zip does not ship stay from the old install
+  (`RestraintHub.pdb`, `README.md`, `phone-icon.png`). Load: "Loading [RestraintHub 2.5.0]", FMF "the restraint logic runs in FMF",
+  "phone: RestraintHub app registered", all 11 items registered, 0 exceptions at the closet.
+- **Placeables (Residence):** Hogtie refused where it should ("the floor is not level there (-0.36 m at 'Terrain')", "something is in
+  the way (Kerb_Stone_5m_01_LOD0)"), then "placed: HogtieDevice on Residence at (-25.50, -0.11, -117.80)"; F at it -> "used:
+  HogtieDevice", hogtied in the device (screenshot), `RtHub_Applied by=player` in the mission; F held -> "free: HogtieDevice",
+  `RtHub_Removed` / `RtHub_Escaped by=struggle`. WallRestraint refused with reasons ("no wall in front of her", "not flat"),
+  then "place: ok on 'BG_House_04_Collider'" -> placed at (-24.45, -0.05, -118.00); F -> "used: WallRestraintFitting -> WallRestraint",
+  "locked to the wall" (screenshot); F held -> free, events by struggle. Both placed, saved at the closet ("2 placed objects"),
+  restart + load -> "load: 2 placed objects", travel -> "stage Residence: 2 placed objects shown"; the Hogtie used again after the
+  load; panel "Hogtie [1 here]" / "Pick up: Hogtie" -> "picked up" for both, objects gone. 0 exceptions after the load.
+- **Missions** (RestraintHub's `tests/missions/RtHubTest`): `RtHub_List` all nine, `CanApply` Hogtie true / WallRestraint false "no
+  wall in front of her", `Apply Yoke` no struggling 15 s -> owner RtHubTest, `Remaining` 14.95, `Settings` [width], `Set width 120`
+  refused while the yoke closes ("the yoke is not closed yet"), then 35.2 -> 120; F held did not free her; "Yoke taken off (timer)",
+  `RtHub_Removed by=timer`. Control: `Apply Yoke` with struggling -> F held -> "struggled free", `RtHub_Removed` + `RtHub_Escaped by=struggle`.
+- **Phone app:** TAB -> the hub's app -> Restraints lists the 7 wearables and 2 placeables; "Spreader Bar" -> "put on: SpreaderBar",
+  "Done: Spreader Bar", row "[on]", HUD list (screenshot). Config -> Restraint mods (the ten, RestraintHub among them) / Other mods.
+
+**Found:**
+- **WallRestraint refuses every wall while ShockCollar is worn** (not FMF): same spot and pose at `BG_House_04_Collider`, collar on ->
+  "the wall is not flat there (11.9 cm bump)", collar off -> "place: ok ... bump 0". ShockCollar draws its collar under a scene root
+  object (`/ShockCollar`); WallRestraint's wall probe (`DepthProbe.SampleWithout`) hides only the renderers under the player, so the
+  collar is measured as part of the wall. To fix before ShockCollar is released (parent the collar under the player, or let the probe
+  hide every hub item's renderers).
+- The first `U` straight after a map change did nothing; after 60 frames it opened the panel (twice). The hub's key reading during the
+  stage start - minor.
+- The second copy's missions catch her during tests (the *hunted* hunters handcuffed her and took her to MyPark): park `hunted`,
+  `police_hunt`, `CaughtRestrained`, `Dial A Kidnapper` while testing there.
+- For the release zip: a `README.md` in `plugins/RestraintHub` saying it belongs to FMF would replace the old hub's README.
+
