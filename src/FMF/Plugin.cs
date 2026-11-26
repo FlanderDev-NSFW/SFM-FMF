@@ -1,18 +1,20 @@
 using System;
+using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
+using FMF.Clothing;
+using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
-using FMF.Logic;
 
 namespace FMF
 {
+    /// <summary>
+    /// FMF - Flanders Manaka Framework. Plan: docs/plans/FMF.md in sfm-modkit. This is spike 1: clothing as runtime records of
+    /// the game's costume series that the game manages like its own, never saved in the game's tables.
+    /// </summary>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    // Hard dependency on another mod (so it loads first and its types are usable):
-    // [BepInDependency("com.TetoraFetora.SFMCosplayLoaderMod", BepInDependency.DependencyFlags.HardDependency)]
-    // Optional integration (reach it by reflection; it may be absent or a different version):
-    // [BepInDependency("SFM_custom_mission_v2", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BasePlugin
     {
         public const string PluginGuid = "FlanderDev.SFM.FMF";
@@ -21,44 +23,46 @@ namespace FMF
 
         internal static ManualLogSource Logger;
 
+        /// <summary>Test switch (dev bridge only, never saved): leave FMF records in the game's tables when it saves - the negative
+        /// control proving that a leak would be seen.</summary>
+        public static bool DebugNoStrip;
+
         public override void Load()
         {
             Logger = Log;
-
-            // Custom MonoBehaviours must be registered with IL2CPP before they can be added.
-            ClassInjector.RegisterTypeInIl2Cpp<ModBehaviour>();
-            AddComponent<ModBehaviour>();
-
-            Logger.LogInfo(GreetingPolicy.Greeting(PluginName, PluginVersion));
-            // Acceptance markers let ./tools/dev.ps1 wait-log detect that a condition really happened in game.
-            Logger.LogInfo("[SFM-ACCEPT] load: plugin loaded and behaviour attached");
+            Spike.SpikeItems.Register();
+            var harmony = new Harmony(PluginGuid);
+            CostumeRecords.Apply(harmony);
+            Wardrobe.Apply(harmony);
+            ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowUpright>();
+            ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
+            AddComponent<FmfBehaviour>();
+            Logger.LogInfo("[SFM-ACCEPT] load: " + PluginName + " " + PluginVersion + " ready (" + CostumeRecords.Items.Count + " clothing items)");
         }
+
+        private static readonly HashSet<string> _failed = new HashSet<string>();
+
+        /// <summary>Logs a failure once per place (hooks and Update must never throw).</summary>
+        internal static void Fail(string what, Exception e)
+        {
+            if (_failed.Add(what)) Logger.LogError(what + " failed: " + e);
+        }
+
+        /// <summary>Diagnostics for the dev bridge: game get 'FMF.Plugin::Status'.</summary>
+        public static string Status => "records: " + CostumeRecords.Status + " | wardrobe: " + Wardrobe.Status() + " | last save stripped " + CostumeRecords.Stripped;
     }
 
-    /// <summary>
-    /// Injected MonoBehaviour. Rules (see .github/instructions/il2cpp-interop.instructions.md):
-    /// the IntPtr constructor is mandatory; keep Il2Cpp-visible members to simple types; mark managed-only
-    /// helpers [HideFromIl2Cpp]; never throw out of Update.
-    /// </summary>
-    public sealed class ModBehaviour : MonoBehaviour
+    public sealed class FmfBehaviour : MonoBehaviour
     {
-        private int _frames;
-
-        public ModBehaviour(IntPtr pointer) : base(pointer) { }
+        public FmfBehaviour(IntPtr pointer) : base(pointer) { }
 
         private void Update()
         {
-            _frames++;
             try
             {
-                // Legacy Input.GetKeyDown works in this game (CollarAsset's hotkeys use it).
-                if (Input.GetKeyDown(KeyCode.F8))
-                    Plugin.Logger.LogInfo("[SFM-ACCEPT] hotkey: F8 pressed after " + _frames + " frames");
+                if (CostumeRecords.TryAdd()) Wardrobe.Tick();
             }
-            catch (Exception error)
-            {
-                Plugin.Logger.LogWarning("Update failed: " + error.Message);
-            }
+            catch (Exception e) { Plugin.Fail("update", e); }
         }
     }
 }

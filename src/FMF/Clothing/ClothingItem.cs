@@ -1,0 +1,34 @@
+using System;
+using ExposureUnnoticed2.Master.Cosplay;
+using UnityEngine;
+
+namespace FMF.Clothing
+{
+    /// <summary>
+    /// A piece of clothing or an accessory that FMF adds to one of the game's costume series. The definition (id, series, what it
+    /// covers, bonuses, how it looks) is FMF's; the record the game sees is made at runtime (<see cref="CostumeRecords"/>) and
+    /// never saved.
+    /// </summary>
+    internal sealed class ClothingItem
+    {
+        public string Id;
+        public CosplayType Series;
+        public string Name;
+        public string Description = "";
+        /// <summary>The game's HiddenBodyPartsByCostumeType flags (<see cref="Logic.Coverage"/>).</summary>
+        public int Covers;
+        public int StrangeBonus;
+        public int RpBonus;
+        public int DokidokiBonus;
+        /// <summary>Builds what is drawn while worn, under the given parent (her chest bone for now); returns its root.</summary>
+        public Func<Transform, GameObject> Build;
+
+        // set by CostumeRecords
+        internal RCosplayParts Record;
+        internal int RuntimeId = -1;
+        internal int Uid = int.MinValue;
+        internal string NameKey => "fmf_name_" + Id;
+        internal string DescriptionKey => "fmf_desc_" + Id;
+        internal bool Added => RuntimeId >= 0;
+    }
+}
