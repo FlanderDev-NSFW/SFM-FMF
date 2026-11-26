@@ -186,8 +186,27 @@ are the installed builds, nothing rebuilt):
   (`mods/RestraintHub`) and deployed that over the shim; the shim had to be copied in after deploying. **Fixed in the kit (2026-11-26):** a
   project reference inside the mod's own `src/` is a plugin the mod ships (`ModDependencies.Bundled`): `deploy` / `cycle FMF` put
   `src/RestraintHub` into `plugins/RestraintHub`, and `package FMF` adds `BepInEx/plugins/RestraintHub/` (DLL, XML docs, licence) to the
-  zip. Still: deploying a restraint mod (they need the hub by `SfmUsesRestraintHub`) deploys `mods/RestraintHub` 2.4 over it - deploy
-  FMF last while both exist.
+  zip. A restraint mod's hub (`SfmUsesRestraintHub`) is FMF while the kit has `mods/FMF` (`BuildCommands.HubMod`), and a dependency's
+  own plugins come along too: `cycle SpreaderBar` deploys FMF, its RestraintHub plugin, SpreaderBar (verified below).
+
+## The kit switched over to FMF as the hub (2026-11-26, L3)
+
+FMF replaces RestraintHub, so the kit stopped building and running the old hub:
+- **Build:** `build/SfmMod.targets` (template and every restraint mod) compiles a mod with `SfmUsesRestraintHub` against
+  `..\FMF\src\RestraintHub` when it exists, else `..\RestraintHub` (a lone checkout), else `lib/RestraintHub` (CI, the released hub).
+  All ten restraint mods build against FMF's API.
+- **Deploy / cycle / package --with-deps:** the hub dependency is FMF, with the RestraintHub plugin it ships.
+- **`mods/RestraintHub` is frozen** at 2.4.0 (`4ffb1b5`, never pushed; players have 2.3.2). Its 2.4 changes reach players inside FMF
+  (RestraintHub 2.5.0 = the API, the logic in `src/FMF/Restraints`). Hub changes are made here, not there.
+- **What waits for FMF's release:** RestraintHub itself, and ShockCollar (it requires `^2.4.0`). Local builds of restraint mods now
+  reference RestraintHub 2.5.0.0, so a zip for players on the released hub must come from CI (which compiles against `lib/RestraintHub`).
+
+Evidence (dev copy, slot 0, after `cycle SpreaderBar --load 0`): deploy lists FMF, "RestraintHub (shipped with the mod)", SpreaderBar;
+log "Loading [RestraintHub 2.5.0]", "ready (the API; the restraint logic runs in FMF)", FMF "the restraint logic runs in FMF", 11
+registrations; 0 exceptions in 120 frames at the closet; `U` -> panel; click "Spreader Bar" -> "put on: SpreaderBar", state Locked. Before
+the deploy fix the same cycle deployed FMF without its plugin, the old 2.4.0 loaded and FMF failed with `TypeLoadException:
+RestraintHub.Backend` (the control). New load warnings: none from the switch (Texture_Replacer, ShockCollar's `get_Rig` and the hub's
+`PlayerIsAttachMapHandcuffs` patch warning are the same code as before).
 - The hub panel's last visible row can sit half under the list's edge; a click there did nothing (once with Spreader Bar). The old panel,
   to be replaced by FMF's UI.
 
