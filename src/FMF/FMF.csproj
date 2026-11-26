@@ -8,6 +8,24 @@
     <Description>FMF - SecretFlasherManaka BepInEx IL2CPP mod</Description>
   </PropertyGroup>
 
+  <!-- Spike 3: RestraintHub's logic runs here (Restraints/, namespace RestraintHub); its API and config are the RestraintHub plugin
+       (src/RestraintHub, the same GUID as the released hub, 2.x), which grants this assembly its internals. -->
+  <ItemGroup>
+    <ProjectReference Include="..\RestraintHub\RestraintHub.csproj" Private="false" />
+    <Reference Include="UnityEngine.UI"><HintPath>$(SfmInterop)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(SfmInterop)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(SfmInterop)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(SfmInterop)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <!-- Optional: RestraintHub's phone app for Custom Missions v2 (Restraints/PhoneApp.cs) when its DLL is in the game copy. -->
+  <PropertyGroup>
+    <SfmCmv2Dll>$(GameDir)\BepInEx\plugins\SFM_custom_mission_v2.dll</SfmCmv2Dll>
+    <DefineConstants Condition="Exists('$(SfmCmv2Dll)')">$(DefineConstants);SFM_CMV2</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SfmCmv2Dll)')">
+    <Reference Include="SFM_custom_mission_v2"><HintPath>$(SfmCmv2Dll)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
   <!-- Compile the shared SfmKit sources into this DLL (remove this line if you do not use it). -->
   <Import Project="$(RepoRoot)build\SfmKit.props" />
   <Import Project="$(RepoRoot)build\SfmMod.targets" />

@@ -15,6 +15,8 @@ namespace FMF
     /// the game's costume series that the game manages like its own, never saved in the game's tables.
     /// </summary>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+    [BepInDependency(RestraintHub.Plugin.PluginGuid)] // its API and config (spike 3); the restraint logic runs here
+    [BepInDependency("SFM_custom_mission_v2", BepInDependency.DependencyFlags.SoftDependency)] // optional: missions use the restraints
     public sealed class Plugin : BasePlugin
     {
         public const string PluginGuid = "FlanderDev.SFM.FMF";
@@ -37,6 +39,7 @@ namespace FMF
             ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowChest>();
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
+            RestraintHub.HubHost.Start(this);
             Logger.LogInfo("[SFM-ACCEPT] load: " + PluginName + " " + PluginVersion + " ready (" + CostumeRecords.Items.Count + " clothing items)");
         }
 

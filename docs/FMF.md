@@ -148,3 +148,46 @@ crystal worn and PaimonPiercings worn in every run below):
 
 **Not checked yet:** the fallback when the slot file cannot be read (only by reasoning); a loader id that now belongs to *another* mod's
 record (the reset path ran for FMF's records only); a second load in the same running game after the migration.
+
+## Spike 3 - RestraintHub inside FMF, the restraint mods unchanged (2026-11-26, L3)
+
+**Question:** can RestraintHub's logic run inside FMF while the released restraint mods - compiled against RestraintHub 2.x and
+requiring it by GUID - keep working without a rebuild?
+
+**How** (copied from `mods/RestraintHub` 2.4.0 at `4ffb1b5`, which stays untouched):
+- `src/RestraintHub` - a second project in this repository, assembly `RestraintHub`, plugin `FlanderDev.SFM.RestraintHub` **2.5.0**
+  (satisfies the mods' `^2.0.0` .. `^2.4.0`). It holds only the API (`Hub.cs`: `Hub`, `HubItem`, `Wearable`, `Placeable`, `PlaceSpot`,
+  `Placed`, `SaveSlot`, `RestraintSetting`; `BodyParts` / `Blocks`; the pure `TapOrHold` and `PlacedRecord` they use) and the config
+  (`Plugin`, same file `FlanderDev.SFM.RestraintHub.cfg`, `Plugin.BlockEachOther` which MagicCircle reads). Where the API called into
+  the logic it calls `Backend` (delegates FMF sets; safe defaults without FMF). `[assembly: InternalsVisibleTo("FMF")]`.
+- `src/FMF/Restraints` - everything else of the hub (controller, panel, worn list, input and save hooks, locks, missions, placements,
+  phone app, effect anchors, game cuffs, keys, `Logic/`), in its old namespace `RestraintHub`, so it needed no edits. `HubHost.Start`
+  does what the old `Plugin.Load` did after the config (Harmony patches, `HubController`, Custom Missions, phone app) and sets `Backend`.
+  FMF declares a hard dependency on the RestraintHub plugin and starts the host from its `Load`.
+- Binary check: every public type and member of the installed 2.4.0 DLL that is missing from the new API belongs to the logic
+  (controller statics, logic classes, phone windows); none of them is used by a restraint mod (grep of all ten).
+
+**Evidence** (dev copy, slot 0; the old `plugins/RestraintHub` moved out, the shim's DLL in its place, FMF deployed; the restraint mods
+are the installed builds, nothing rebuilt):
+- Load: "Loading [RestraintHub 2.5.0]", "ready (the API; the restraint logic runs in FMF)", FMF "the restraint logic runs in FMF", then
+  all ten register (Binders, Harness, Hogtie + HogtieDevice, MagicCircle, NippleTether, ShockCollar, SpreaderBar, WallRestraint +
+  WallRestraintFitting, Yoke). No load error; the load report has only the 3 known third-party warnings. At the closet, 0 exceptions.
+- SpreaderBar through the hub, as a player: `U` -> "panel: open (Wearables)"; click "Spreader Bar" -> "put on: SpreaderBar", locked;
+  the worn list "> Spreader Bar (F, +/- width, P lock)"; `+` -> "width: 26,0 cm" (negative control: an unbound key, no width line);
+  F held outside the closet's area -> "attempt: success", "spreader bar removed". Yoke from the panel -> "put on: Yoke",
+  "RtHub_Applied Yoke by player", ShockCollar moved its collar above the yoke's ring. Both worn, saved at the closet (hub, SpreaderBar,
+  Yoke save lines), reloaded: SpreaderBar and Yoke locked again, at the closet, 0 exceptions.
+- **Negative control** (the shim without FMF): the mods still load and register (the dependency is satisfied), but `U` opens no panel and
+  the saved spreader bar is not restored ("Unlocked") - the logic runs in FMF, not in the shim.
+- RestraintHub's 74 unit tests pass against the split sources (`tests/RestraintHub.Tests`), FMF's 45.
+
+**Found on the way:**
+- `./tools/dev.ps1 deploy FMF` reads the project reference `..\RestraintHub\RestraintHub.csproj` as the *old* RestraintHub mod
+  (`mods/RestraintHub`) and deploys that over the shim; the shim had to be copied in after deploying. The kit's deploy / package must learn
+  that FMF carries its own RestraintHub.
+- The hub panel's last visible row can sit half under the list's edge; a click there did nothing (once with Spreader Bar). The old panel,
+  to be replaced by FMF's UI.
+
+**Not checked yet:** the placeables (Hogtie, WallRestraint: place, F into them), missions (`RtHub_*`) and the phone app with the split;
+a player who installs FMF over an existing `plugins/RestraintHub` 2.4 (the release must replace that folder's DLL, not add a second one).
+

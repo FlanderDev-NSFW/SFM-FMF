@@ -1,0 +1,32 @@
+using System;
+
+namespace RestraintHub
+{
+    /// <summary>
+    /// What the API needs from the restraint logic, which runs in FMF (it sets these in its <c>Load</c>). Until then: nothing is
+    /// locked, no menu is open, failures are logged, arousal is refused.
+    /// </summary>
+    internal static class Backend
+    {
+        internal static Func<Wearable, bool> IsLockedFn;
+        internal static Action<string, Exception> FailFn;
+        internal static Func<bool> MenuOpenFn, InInteractAreaFn;
+        internal static Func<float> ArousalValueFn;
+        internal static Func<bool> ArousalBlockedFn;
+        internal static Func<float, string> ArouseFn;
+
+        internal static bool IsLocked(Wearable w) => IsLockedFn != null && IsLockedFn(w);
+
+        internal static void Fail(string where, Exception e)
+        {
+            if (FailFn != null) FailFn(where, e);
+            else Plugin.Logger.LogError(where + " failed: " + e);
+        }
+
+        internal static bool MenuOpen() => MenuOpenFn != null && MenuOpenFn();
+        internal static bool InInteractArea() => InInteractAreaFn != null && InInteractAreaFn();
+        internal static float ArousalValue() => ArousalValueFn == null ? float.NaN : ArousalValueFn();
+        internal static bool ArousalBlocked() => ArousalBlockedFn == null || ArousalBlockedFn();
+        internal static string Arouse(float amount) => ArouseFn == null ? "FMF is not running" : ArouseFn(amount);
+    }
+}

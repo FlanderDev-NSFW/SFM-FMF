@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs without the game: compiles only the Unity-free logic of the mod (+ the pure part of SfmKit). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>RestraintHub.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- RestraintHub inside FMF (spike 3): the API's pure types and the logic's. -->
+    <Compile Include="..\..\src\RestraintHub\Logic\**\*.cs" Link="Api\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\FMF\Restraints\Logic\**\*.cs" Link="Logic\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\lib\SfmKit\Pure\**\*.cs" Link="SfmKit.Pure\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
