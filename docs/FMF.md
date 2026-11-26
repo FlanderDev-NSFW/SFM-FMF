@@ -188,6 +188,11 @@ are the installed builds, nothing rebuilt):
   `src/RestraintHub` into `plugins/RestraintHub`, and `package FMF` adds `BepInEx/plugins/RestraintHub/` (DLL, XML docs, licence) to the
   zip. A restraint mod's hub (`SfmUsesRestraintHub`) is FMF while the kit has `mods/FMF` (`BuildCommands.HubMod`), and a dependency's
   own plugins come along too: `cycle SpreaderBar` deploys FMF, its RestraintHub plugin, SpreaderBar (verified below).
+- The hub panel's last visible row can sit half under the list's edge; a click there did nothing (once with Spreader Bar). The old panel,
+  to be replaced by FMF's UI.
+
+**Not checked yet:** the placeables (Hogtie, WallRestraint: place, F into them), missions (`RtHub_*`) and the phone app with the split;
+a player who installs FMF over an existing `plugins/RestraintHub` 2.4 (the release must replace that folder's DLL, not add a second one).
 
 ## The kit switched over to FMF as the hub (2026-11-26, L3)
 
@@ -207,9 +212,3 @@ registrations; 0 exceptions in 120 frames at the closet; `U` -> panel; click "Sp
 the deploy fix the same cycle deployed FMF without its plugin, the old 2.4.0 loaded and FMF failed with `TypeLoadException:
 RestraintHub.Backend` (the control). New load warnings: none from the switch (Texture_Replacer, ShockCollar's `get_Rig` and the hub's
 `PlayerIsAttachMapHandcuffs` patch warning are the same code as before).
-- The hub panel's last visible row can sit half under the list's edge; a click there did nothing (once with Spreader Bar). The old panel,
-  to be replaced by FMF's UI.
-
-**Not checked yet:** the placeables (Hogtie, WallRestraint: place, F into them), missions (`RtHub_*`) and the phone app with the split;
-a player who installs FMF over an existing `plugins/RestraintHub` 2.4 (the release must replace that folder's DLL, not add a second one).
-
