@@ -668,3 +668,33 @@ reference to Custom Missions' DLL in `FMF.csproj` (only the app used it; the mis
 Kept: `Logic/ConfigNotes` (the Settings tab marks settings that apply later with it).
 Evidence (second copy): FMF loads with 0 errors, no "phone: ... app registered" line, "missions: Custom Missions v2 2.4.0, API 1"
 as before, U opens FMF. Not done yet from that plan line: missions' own settings on the Settings page.
+
+## UI, step 5 - the Outfits tab (2026-11-27, L3 with gaps)
+
+**What** (`Ui/OutfitsTab.cs`, `Logic/Core/Outfit.cs`, the "Outfits" mockup): saved outfits, **shared by all saves** - files in
+`BepInEx/config/FMF/Outfits` (the plan said "FMF's folder"; the config folder survives mod updates that replace
+`plugins/FMF`). An outfit is the outfit card's JSON without the picture part (`format` fmf-card, `version` 1, `kind` outfit,
+`title`, `created`, `parts`: clothing ids, restraints with their settings) plus `<name>.png`, the live preview at the moment of
+saving (`Preview.Snapshot`). Locks are never saved.
+- **Save current** keeps what she wears for good (a running preview is undone first; the picture is taken three frames later), as
+  "Outfit n" (rename needs a text field: not yet).
+- **Left click / Space: preview** - the outfit's clothing on her until closing or a second click (restraints are not previewed).
+- **Right click / Enter: wear** - the clothing becomes exactly the outfit's: owned items only, the game's coat rule; missing,
+  unowned and coat-refused items are named. With "Put the restraints on too" (on by default) each restraint goes on through
+  `HubController.Choose` (the hub's rules and messages) and gets its saved settings; restraints she wears and the outfit lacks stay.
+- **Delete / Del** asks with a second click ("Delete for good"), then removes the JSON and the picture.
+- The detail lists the parts with their slot / settings, "not installed · skipped" and "not owned · skipped"; a card shows "· n
+  missing".
+- Tested: `Outfit` round trip, summary, refusals (other kinds, newer format, broken JSON), titles, safe file names.
+
+**Evidence** (second copy, slot 0; the config folder backed up and put back):
+- Save current -> `Outfit 1.json` (Choker, Panties, Shock Collar strength 2 / taplevel 5, Spreader Bar width 27) and a 69 KB
+  picture; the card shows her (screenshot), "2 items + 2 restraints".
+- Panties unequipped in the Wardrobe; Outfits: preview -> on, preview off -> off, Space -> on, Escape -> off (undone); Enter ->
+  "Wearing "Outfit 1" with Shock Collar, Spreader Bar.", the panties stay on after closing.
+- Spreader Bar set to 24, locked and unlocked with the key (off her); Enter on the outfit -> "put on: SpreaderBar", width 27,
+  unlocked.
+- Del -> "Delete for good"; Del -> both files gone. 0 FMF errors.
+
+**Not checked:** a missing / unowned item in an outfit (shown by code path, no such outfit tried), the coat refusal through an
+outfit, "Put the restraints on too" off, the right mouse button, many outfits (the grid scrolls).

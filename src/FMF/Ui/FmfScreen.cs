@@ -11,7 +11,7 @@ namespace FMF.Ui
     /// FMF's full screen (UI plan 2026-11-27): a header with the tabs (Q / E), the tab's body, key hints at the bottom. It lives on
     /// a game panel (<c>InGameUiManager.Open</c> with the game's choice panel, its own box hidden), so the game shows the cursor,
     /// holds her input and closes it with Escape - then the Wardrobe puts back what she wore for good. Opened from FMF's entry in
-    /// the TAB menu. Tabs: Wardrobe, Restraints, Placed, Settings (built); Outfits, Items &amp; Toys still to come.
+    /// the TAB menu. Tabs: Wardrobe, Restraints, Placed, Outfits, Settings (built); Items &amp; Toys (release 3) still to come.
     /// </summary>
     internal static class FmfScreen
     {
@@ -25,13 +25,14 @@ namespace FMF.Ui
         private static RestraintsTab _restraints;
         private static PlacedTab _placed;
         private static SettingsTab _settings;
+        private static OutfitsTab _outfits;
         private static TextMeshProUGUI _hints;
         private static readonly string[] TabHints =
         {
             "Q / E  tab      Z / X  category      Left click · Space  preview      Right click · Enter  equip / unequip      Esc  close (discards the preview)",
             "Q / E  tab      Left click  select      Right click · Enter  equip      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
             "Q / E  tab      Left click  select      Right click · Enter  place here / pick up      Esc  close",
-            "Q / E  tab      Esc  close",
+            "Q / E  tab      Left click · Space  preview      Right click · Enter  wear the outfit      Del  delete (twice)      Esc  close (discards the preview)",
             "Q / E  tab      Left click  change (on / off, < >, - +, key: then press the key)      Default  back to the default      Page Up / Down  scroll      Esc  close",
         };
         private static int _tab; // remembered: the screen opens on the last tab
@@ -139,6 +140,12 @@ namespace FMF.Ui
                 try { _placed.Build(_body); }
                 catch (Exception e) { Plugin.Fail("placed tab", e); }
             }
+            else if (_tab == 3)
+            {
+                _outfits = new OutfitsTab();
+                try { _outfits.Build(_body); }
+                catch (Exception e) { Plugin.Fail("outfits tab", e); }
+            }
             else if (_tab == 4)
             {
                 _settings = new SettingsTab();
@@ -163,6 +170,8 @@ namespace FMF.Ui
             _placed = null;
             _settings?.Close();
             _settings = null;
+            _outfits?.Close();
+            _outfits = null;
         }
 
         public static void Close()
@@ -204,11 +213,12 @@ namespace FMF.Ui
                 _restraints?.Tick();
                 _placed?.Tick();
                 _settings?.Tick();
+                _outfits?.Tick();
             }
             catch (Exception e) { Plugin.Fail("screen tick", e); }
         }
 
         /// <summary>Diagnostics.</summary>
-        public static string Describe() => Status + (IsOpen ? ", tab " + TabNames[_tab] + (_wardrobe != null ? ", " + _wardrobe.Status : "") + (_restraints != null ? ", " + _restraints.Status : "") + (_placed != null ? ", " + _placed.Status : "") + (_settings != null ? ", " + _settings.Status : "") : "");
+        public static string Describe() => Status + (IsOpen ? ", tab " + TabNames[_tab] + (_wardrobe != null ? ", " + _wardrobe.Status : "") + (_restraints != null ? ", " + _restraints.Status : "") + (_placed != null ? ", " + _placed.Status : "") + (_settings != null ? ", " + _settings.Status : "") + (_outfits != null ? ", " + _outfits.Status : "") : "");
     }
 }

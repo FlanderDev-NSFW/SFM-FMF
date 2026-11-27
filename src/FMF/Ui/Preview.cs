@@ -63,6 +63,22 @@ namespace FMF.Ui
             _camera.transform.LookAt(target);
         }
 
+        /// <summary>The picture as it was last rendered, as a new texture (the caller destroys it); null without a camera.</summary>
+        public Texture2D Snapshot()
+        {
+            if (_texture == null || _camera == null) return null;
+            var previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = _texture;
+                var tex = new Texture2D(_texture.width, _texture.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, _texture.width, _texture.height), 0, 0);
+                tex.Apply();
+                return tex;
+            }
+            finally { RenderTexture.active = previous; }
+        }
+
         public void Destroy()
         {
             if (_camera != null) _camera.targetTexture = null;

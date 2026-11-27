@@ -120,6 +120,23 @@ namespace FMF.Tests
                 "whole numbers move by 1 and stop at the ends");
             Check(FMF.Logic.SettingSteps.Next(0.5, 0, 1, false, 1) == 0.525 && FMF.Logic.SettingSteps.Next(0.51, 0, 1, false, 1) == 0.525 && FMF.Logic.SettingSteps.Next(0.51, 0, 1, false, -1) == 0.5,
                 "decimals snap to the grid, then step");
+
+            // Saved outfits
+            var outfit = new Outfit { Title = "Night walk", Created = new DateTime(2026, 11, 27, 22, 0, 0, DateTimeKind.Utc) };
+            outfit.Parts.Add(new OutfitPart { Id = "cl/PetCollar/PetCollar" });
+            outfit.Parts.Add(new OutfitPart { Id = "game/SuitChic/0" });
+            var bar = new OutfitPart { Kind = OutfitPart.Restraint, Id = "SpreaderBar" };
+            bar.Settings["width"] = 26.5;
+            outfit.Parts.Add(bar);
+            var readBack = Outfit.Parse(outfit.Serialize(), out string outfitProblem);
+            Check(readBack != null && outfitProblem == null && readBack.Title == "Night walk" && readBack.Created == outfit.Created && readBack.Parts.Count == 3
+                  && readBack.Parts[2].Kind == OutfitPart.Restraint && readBack.Parts[2].Settings["WIDTH"] == 26.5 && readBack.Parts[1].Id == "game/SuitChic/0",
+                "an outfit survives writing and reading (title, date, parts, a restraint's settings)");
+            Check(readBack.Summary() == "2 items + 1 restraint" && new Outfit().Summary() == "empty", "the card's summary");
+            Check(Outfit.Parse("{\"kind\":\"item\"}", out var op1) == null && op1.StartsWith("not an outfit") && Outfit.Parse("{\"kind\":\"outfit\",\"version\":9}", out var op2) == null
+                  && op2.Contains("newer") && Outfit.Parse("nope", out var op3) == null && op3.StartsWith("not valid"), "other cards, newer formats and broken files are refused, saying why");
+            Check(Outfit.NextTitle(new[] { "Outfit 1", "outfit 2", "Night walk" }) == "Outfit 3" && Outfit.FileName("Night/walk: 2?") == "Night_walk_ 2_.json" && Outfit.FileName("  ") == "outfit.json",
+                "new titles count up; file names are safe");
         }
 
         private static string FindUp(string relative)
