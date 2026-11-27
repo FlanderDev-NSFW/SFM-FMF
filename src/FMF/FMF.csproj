@@ -20,14 +20,6 @@
     <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(SfmInterop)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(SfmInterop)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
-  <!-- Optional: RestraintHub's phone app for Custom Missions v2 (Restraints/PhoneApp.cs) when its DLL is in the game copy. -->
-  <PropertyGroup>
-    <SfmCmv2Dll>$(GameDir)\BepInEx\plugins\SFM_custom_mission_v2.dll</SfmCmv2Dll>
-    <DefineConstants Condition="Exists('$(SfmCmv2Dll)')">$(DefineConstants);SFM_CMV2</DefineConstants>
-  </PropertyGroup>
-  <ItemGroup Condition="Exists('$(SfmCmv2Dll)')">
-    <Reference Include="SFM_custom_mission_v2"><HintPath>$(SfmCmv2Dll)</HintPath><Private>false</Private></Reference>
-  </ItemGroup>
 
   <!-- Compile the shared SfmKit sources into this DLL (remove this line if you do not use it). -->
   <Import Project="$(RepoRoot)build\SfmKit.props" />

@@ -658,3 +658,13 @@ applies later), the description, and a control for the type:
 
 **Not checked:** enum and list settings (none in these mods' configs on the second copy), a mod whose config has no "Keys" section
 but key texts, the right mouse button.
+
+## The phone app retired (2026-11-27, L2)
+
+The hub's "RestraintHub" app on Custom Missions v2's phone (Restraints: put on / lock / place / pick up; Config: every mod's
+settings) is removed: FMF's Restraints, Placed and Settings tabs do all of it (UI plan: "the hub panel and its phone app are
+retired"). Gone: `Restraints/PhoneApp.cs` (app, windows, config screens), its registration in `HubHost`, and the optional
+reference to Custom Missions' DLL in `FMF.csproj` (only the app used it; the missions connection uses reflection, unchanged).
+Kept: `Logic/ConfigNotes` (the Settings tab marks settings that apply later with it).
+Evidence (second copy): FMF loads with 0 errors, no "phone: ... app registered" line, "missions: Custom Missions v2 2.4.0, API 1"
+as before, U opens FMF. Not done yet from that plan line: missions' own settings on the Settings page.

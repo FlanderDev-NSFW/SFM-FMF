@@ -24,7 +24,6 @@ namespace RestraintHub
             host.AddComponent<HubController>();
             try { Missions.Init(); }
             catch (Exception e) { Plugin.Logger.LogWarning("connecting to Custom Missions v2 failed: " + e); }
-            PhoneHook.Register(); // the "RestraintHub" app on Custom Missions v2's phone (only when it is installed)
             Plugin.Logger.LogInfo("[SFM-ACCEPT] load: the restraint logic runs in FMF (" + Hub.Wearables.Count + " wearables, " + Hub.Placeables.Count + " placeables registered so far)");
         }
     }
