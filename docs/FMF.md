@@ -516,7 +516,35 @@ index / unique id and puts it on through `PlayerFacade.SetCosplayActive`.
   parts. 0 exceptions in 120 frames with the screen open.
 
 **Not yet / not checked:** the right mouse button itself (the bridge cannot right-click; it runs the same `Commit` as Enter); the
-mouse wheel on the grid (no bridge command); the game's own equip checks (the coat rule: covering clothes only near the coat) and
-the equip motion - wearing goes straight to `SetCosplayActive`; icons for game parts; search; the game's Costume tab opening FMF;
-`U` still opens the restraint panel; the other tabs.
+mouse wheel on the grid (no bridge command); icons for game parts; search; the game's Costume tab opening FMF; `U` still opens the
+restraint panel; the other tabs.
+
+## UI, step 1b - the game's equip rule in the Wardrobe (2026-11-27, L3)
+
+**Question:** what does the game's costume menu check and play when it equips, so the Wardrobe's "wear" follows the same rules?
+
+**Found** (Harmony probe on the menu's calls, second copy, Suit A on slot 0):
+- Equip in the game's Inventory -> `InventoryPanelCosplayView.OnClickEquip` -> `DroppedItemManager.GetDropClothesInSameArea()` ->
+  `PlayerCosplayManager.SetCosplayActive(type, id, true, false)`. **No equip motion** (no `PlayerFacade.TransAction`), nothing else.
+  FMF's `PlayerFacade.SetCosplayActive` ends in the same manager call (`skip=False`), so wearing stays as it was.
+- **The coat rule:** a part that covers something (`HiddenPartsType` != 0) is refused with `ui_cant_take_hide_costume_near_coat`
+  ("You need to be near the coat to wear casual clothes.") when her coat lies dropped in her area and she stands **1 m or more** from
+  it (0.98 m equipped, 1.0 m refused; 0.8 m equipped although the coat's interact trigger, ~0.55 m, did not hold her). With the coat
+  on her (`GetDropClothesInSameArea()` null) covering parts go on anywhere. Taking off is never refused (Suit Pants off at 2 m).
+- `PlayerFacade.ChangeAccessoryIfAble` (tried first) does nothing for costumes.
+
+**What:** `Logic/Core/CoatRule` (plain, tested: 0.98 yes, 1.0 no, coat worn yes, covers nothing yes) and `Clothes.CoatRefusal(item)`
+(coverage from the game's record, so FMF items count alike; the game's own localized message). The Wardrobe refuses a covering item
+on right click / the Wear button with that message, and Enter wears the rest and says what it left out. Previews stay free (the
+screen undoes them).
+
+**Evidence** (second copy, slot 0, at home; the coat dropped at (1.22, 0.01, 0.55); the game's table read after each step):
+- 2.6 m from the coat, Suit A Shirt: left click -> on (preview); Wear -> "You need to be near the coat to wear casual clothes." in the
+  details (screenshot), Escape -> off. Shirt + Stockings previewed, Enter -> Stockings worn, "Left out: Shirt"; after closing:
+  Stockings on, Shirt off.
+- Control, 0.7 m from the coat: Shirt, Wear -> "Wearing Shirt", still worn after closing. Back at 2.6 m: Take off -> off.
+- Repeated with the final build (probe removed): far refused, near worn.
+
+**Not checked:** a coat dropped in another stage while she is elsewhere (then `GetDropClothesInSameArea()` is null and FMF lets
+covering parts on, as the game did with the coat on her - not tested for that case); 3D vs. ground distance (tested on a flat floor).
 

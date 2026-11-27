@@ -18,7 +18,8 @@ namespace FMF.Ui
     /// <item>Left click (or Space): preview - the item goes on (or off) for real while the screen is open; Escape (closing) puts back
     /// what she wore. Several previews build a try-on with its change list (<see cref="TryOn"/>).</item>
     /// <item>Right click (or Enter on the selected item): wear / take off for good. Enter with previews: wear them all. Unowned items
-    /// can be previewed but not worn (bought in the PC Online Shop).</item>
+    /// can be previewed but not worn (bought in the PC Online Shop). The game's coat rule holds for wearing (<see cref="CoatRule"/>:
+    /// covering clothes only near her dropped coat, with its message); previews are free, they are undone on closing.</item>
     /// <item>Z / X: previous / next category.</item>
     /// </list>
     /// Game parts and FMF items alike, through <see cref="Clothes"/>.
@@ -183,6 +184,13 @@ namespace FMF.Ui
                 Refresh();
                 return;
             }
+            string coat = wearing ? null : Clothes.CoatRefusal(item);
+            if (coat != null)
+            {
+                Say(coat);
+                Refresh();
+                return;
+            }
             var t = new TryOn(Reg, _baseline);
             t.Toggle(id);
             _baseline = t.Result();
@@ -194,23 +202,30 @@ namespace FMF.Ui
             Refresh();
         }
 
-        /// <summary>Enter: wear every previewed change (unowned items are left out, said so).</summary>
+        /// <summary>Enter: wear every previewed change (unowned items, and covering items away from the coat, are left out, said so).</summary>
         private void CommitAll()
         {
             if (_try.IsEmpty) { if (_selected != null) Commit(_selected); return; }
             var skipped = new List<string>();
+            var farFromCoat = new List<string>();
+            string coatText = null;
             var result = new List<string>();
             foreach (string id in _try.Result())
             {
                 bool before = _baseline.Exists(b => Logic.ItemId.Same(b, id));
                 var item = Reg.Get(id);
                 if (!before && !Owned(item)) { skipped.Add(item?.Name ?? id); continue; }
+                string coat = before ? null : Clothes.CoatRefusal(item);
+                if (coat != null) { coatText = coat; farFromCoat.Add(item.Name); continue; }
                 result.Add(id);
             }
             _baseline = result;
             _try = new TryOn(Reg, _baseline);
             Apply();
-            Say(skipped.Count == 0 ? "Wearing the changes" : "Wearing the changes - not owned, left out: " + string.Join(", ", skipped));
+            var notes = new List<string>();
+            if (skipped.Count > 0) notes.Add("not owned, left out: " + string.Join(", ", skipped));
+            if (farFromCoat.Count > 0) notes.Add(coatText + " Left out: " + string.Join(", ", farFromCoat));
+            Say(notes.Count == 0 ? "Wearing the changes" : "Wearing the changes - " + string.Join(" - ", notes));
             Refresh();
         }
 
