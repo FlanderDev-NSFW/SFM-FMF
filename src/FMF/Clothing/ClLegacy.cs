@@ -70,6 +70,7 @@ namespace FMF.Clothing
                     Plugin.Logger.LogWarning("cosplay packs: " + o.Folder + "/" + o.File + " not added (" + (ItemId.IsValid(o.ItemId) ? "no game series " + o.Category : "its names cannot be an FMF id") + ")");
                     continue;
                 }
+                var outfit = o;
                 try
                 {
                     CostumeRecords.Register(new ClothingItem
@@ -82,7 +83,7 @@ namespace FMF.Clothing
                         StrangeBonus = o.StrangeBonus,
                         RpBonus = o.RpBonus,
                         DokidokiBonus = o.DokidokiBonus,
-                        Build = null, // drawing GLB outfits is spike 5
+                        Build = bodyObject => GlbDrawing.Build(bodyObject, outfit),
                     });
                 }
                 catch (InvalidOperationException e) { Plugin.Logger.LogWarning("cosplay packs: " + o.ItemId + " not added (" + e.Message + ")"); }

@@ -17,6 +17,7 @@ namespace FMF.Clothing
     internal static class BodyObjects
     {
         private static readonly Dictionary<string, GameObject> _objects = new Dictionary<string, GameObject>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> _built = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static IntPtr _player; // the avatar the objects were made for
         public static string Status = "-"; // diagnostics
 
@@ -24,6 +25,24 @@ namespace FMF.Clothing
         {
             var player = PlayerController.Instance;
             if (player != null) Ensure(player.Pca == null ? null : player.Pca.Animator);
+            BuildShown();
+        }
+
+        /// <summary>What an item draws is built the first time the game shows its body object (she wears it), once per avatar.</summary>
+        private static void BuildShown()
+        {
+            foreach (var kv in _objects)
+            {
+                var go = kv.Value;
+                if (go == null || !go.activeSelf || _built.Contains(kv.Key)) continue;
+                _built.Add(kv.Key);
+                ClothingItem item = null;
+                foreach (var i in CostumeRecords.Items)
+                    if (string.Equals(i.Id, kv.Key, StringComparison.OrdinalIgnoreCase)) { item = i; break; }
+                if (item?.Build == null) continue;
+                try { item.Build(go.transform); }
+                catch (Exception e) { Plugin.Logger.LogWarning("[SFM-ACCEPT] drawn: " + item.Id + " failed: " + e); }
+            }
         }
 
         /// <summary>
@@ -33,7 +52,7 @@ namespace FMF.Clothing
         public static void Ensure(Animator avatar)
         {
             if (avatar == null) return;
-            if (avatar.Pointer != _player) { _player = avatar.Pointer; _objects.Clear(); }
+            if (avatar.Pointer != _player) { _player = avatar.Pointer; _objects.Clear(); _built.Clear(); }
             var parent = avatar.transform.Find("CosplayParent");
             if (parent == null) return;
             foreach (var item in CostumeRecords.Items)
@@ -48,8 +67,7 @@ namespace FMF.Clothing
                 var go = new GameObject("FMF " + item.Id);
                 go.layer = holder.gameObject.layer;
                 go.transform.SetParent(holder, false);
-                go.SetActive(false);
-                item.Build?.Invoke(go.transform);
+                go.SetActive(false); // what it draws is built when first shown (BuildShown)
                 var parts = controller.parts;
                 int length = Math.Max(parts == null ? 0 : parts.Length, item.RuntimeId + 1);
                 var grown = new Il2CppReferenceArray<GameObject>(length);

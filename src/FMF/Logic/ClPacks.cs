@@ -21,6 +21,12 @@ namespace FMF.Logic
     public sealed class ClOutfit
     {
         public string Folder, File, ModelName, DisplayName, Glb;
+        /// <summary>The material spec's name (ModMaterials), or null when only <c>textures.baseColor</c> is given.</summary>
+        public string MaterialRef;
+        /// <summary><c>textures.baseColor</c> of the descriptor (relative to its folder), or null.</summary>
+        public string BaseColor;
+        /// <summary>The pack folder's full path (set by <see cref="ClPacks.Scan"/>).</summary>
+        public string FolderPath;
         public int Category;
         public int Covers, StrangeBonus, RpBonus, DokidokiBonus;
 
@@ -60,6 +66,7 @@ namespace FMF.Logic
                     catch (Exception e) { glbError = "cannot read " + outfit.Glb + ": " + e.Message; }
                     if (glbError != null) { notes?.Add(folder.Name + "/" + name + ": model not usable (" + glbError + ")"); continue; }
                     outfit.Folder = folder.Name;
+                    outfit.FolderPath = folder.Path;
                     outfit.File = name;
                     outfits.Add(outfit);
                 }
@@ -92,6 +99,8 @@ namespace FMF.Logic
                     ModelName = model,
                     DisplayName = display,
                     Glb = glb,
+                    MaterialRef = material ? m.GetString() : null,
+                    BaseColor = baseColor,
                     Category = ParseCategory(category, categories),
                     Covers = Int(root, "hiddenPartsType"),
                     StrangeBonus = Int(root, "strangeBonus"),

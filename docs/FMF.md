@@ -286,3 +286,48 @@ game folder, e.g. in CI):
 when first worn and cached; pass = both collars drawn on her and following her while walking, a migrated save shows them, nothing
 without FMF; then time the start and the first equip against Cosplay Loader.
 
+## Spike 5, part 2 - Cosplay Loader outfits drawn by FMF (2026-11-27, L3)
+
+**How** (`Clothing/GlbDrawing.cs`, pure math in `Logic/Gltf/Rebind.cs` and `Logic/ClMaterials.cs`):
+- The GLB is read with part 1's reader and mirrored into Unity's axes; UVs flipped for `ImageConversion.LoadImage` (top row up).
+- **Binding** uses the game's own bind poses: her body renderer (`PlayerAvatarObjectReferencer.bodyMeshRenderer`, 78 bones, root
+  Hips) gives each bone name its bind pose B. A model joint with the same name keeps B, and its vertices are moved into the body's
+  bind space by C = B^-1 * IBM, so they sit relative to the bone exactly as authored. Joints she lacks (the leash segments) become
+  proxy bones under her bones, placed as the model places them. The "spread" says how far the model's skeleton differs from
+  hers (both samples: 0.0000 - they are the game's skeleton).
+- **Material** from the pack's spec in `ModMaterials` (table by name, as the loader): its shader if the game has it, else
+  `Standard` - the game has no lilToon (`Shader.Find("Hidden/lilToonOutline")` = null, as Cosplay Loader found); only properties the
+  shader has are set; `_NORMALMAP` switched on for Standard when a normal map is set (Cosplay Loader does not).
+- **Lazy:** built the first time the game shows the item's body object (`BodyObjects.BuildShown`), once per avatar; the GLB, specs
+  and textures are cached. A failure is logged once and nothing is drawn.
+
+**Evidence** (second game copy, slot 0; Cosplay Loader parked):
+- **Through the game's menu:** TAB -> Inventory -> Costume -> "Adult Sweater" lists "Chain Collar" and "Pet Collar" next to the
+  game's items; Equip on Pet Collar -> "drawn: cl/PetCollar/PetCollar - 8980 vertices, 17848 triangles, 4 joints on her bones + 64
+  proxies (root Hips), bind spread 0,0000; material: Standard (Hidden/lilToonOutline is not in the game), 2 textures, 6 values";
+  the button lit like the game's worn Panties, effect "Detection Risk +3%" (screenshot). Close-up: the red collar with its blue band,
+  ring and tag on her neck at the right size (screenshot).
+- **ChainCollar** (24,324 vertices, 39 joints): "4 joints on her bones + 35 proxies, bind spread 0,0000", black collar with the
+  chain (screenshot); read 9 ms, total 34 ms. PetCollar: read 35 ms, material 45 ms, total 102 ms.
+- **Control:** switched off (`SetCosplayActive Sweater 5 false`) the red collar is gone from her neck (the game hides the body
+  object); with Cosplay Loader installed FMF draws nothing ("0 drawn", the loader's own records).
+- **Follows her:** walking 2.7 m from the closet to the PC (neck z -1.82 -> 0.89), sampled every ~10 frames: the distance from her
+  Neck bone to the drawing's bounds centre stayed 1.08..1.10 m (the rigid 1.7 m leash; its direction turns with her neck). At the
+  PC: the collar on her neck (screenshot).
+- **Migrated save** (snapshot `cl-written`, PetCollar worn with Cosplay Loader): "carried over ... 170005 = cl/PetCollar/PetCollar
+  (worn)", body object on, drawn at the stage start, 0 exceptions in 120 frames (screenshot).
+- **Time against Cosplay Loader** (CollarAsset parked in both): title 16.4 / 16.5 s with FMF, 16.8 / 16.2 s with the loader (no
+  difference within noise); slot load 4.5 / 4.5 s with FMF (building the worn collar included) against 4.9 / 4.9 s with the loader.
+  The loader parses every GLB at start (`GltfPreloader`, a MonoBehaviour started with the plugin); FMF builds an outfit when first
+  worn.
+- Unit tests: 110 / 110 (Rebind: identical, offset and turned skeletons, proxy locals, skinning at bind reproduces the model;
+  ClMaterials: fields, aliases, duplicates).
+
+**Found / not done:**
+- The leashes stick straight out forward (their rest pose): nothing moves the leash bones - the descriptors have no `dynamic`, and
+  CollarAsset (which drives them through Cosplay Loader) is not supported (plan: accepted). Jiggle / dynamic bones are open.
+- Standard looks flatter than her toon-shaded body (Unity-Chan Toon Shader `Toon_DoubleShadeWithFeather`); mapping lilToon specs
+  onto that shader is a later improvement.
+- Not checked: outfits that move (no sample has animations or `dynamic`), many packs at once, a model whose skeleton differs from
+  hers (spread > 0: tested only in unit tests).
+

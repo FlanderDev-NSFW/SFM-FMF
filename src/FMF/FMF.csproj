@@ -15,6 +15,8 @@
     <Reference Include="UnityEngine.UI"><HintPath>$(SfmInterop)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(SfmInterop)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.TextMeshPro"><HintPath>$(SfmInterop)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <!-- ImageConversion.LoadImage: textures of Cosplay Loader packs (PNG). -->
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(SfmInterop)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(SfmInterop)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
   <!-- Optional: RestraintHub's phone app for Custom Missions v2 (Restraints/PhoneApp.cs) when its DLL is in the game copy. -->

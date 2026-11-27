@@ -48,6 +48,40 @@ namespace FMF.Logic.Gltf
             return r;
         }
 
+        /// <summary>The inverse of an affine matrix (last row 0 0 0 1); null when it cannot be inverted.</summary>
+        public static float[] InvertAffine(float[] m)
+        {
+            double a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
+            double A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+            double det = a * A + b * B + c * C;
+            if (Math.Abs(det) < 1e-12) return null;
+            double inv = 1 / det;
+            // rows of the inverse 3x3
+            double r00 = A * inv, r01 = -(b * i - c * h) * inv, r02 = (b * f - c * e) * inv;
+            double r10 = B * inv, r11 = (a * i - c * g) * inv, r12 = -(a * f - c * d) * inv;
+            double r20 = C * inv, r21 = -(a * h - b * g) * inv, r22 = (a * e - b * d) * inv;
+            double tx = m[12], ty = m[13], tz = m[14];
+            var r = new float[16];
+            r[0] = (float)r00; r[4] = (float)r01; r[8] = (float)r02;
+            r[1] = (float)r10; r[5] = (float)r11; r[9] = (float)r12;
+            r[2] = (float)r20; r[6] = (float)r21; r[10] = (float)r22;
+            r[12] = (float)-(r00 * tx + r01 * ty + r02 * tz);
+            r[13] = (float)-(r10 * tx + r11 * ty + r12 * tz);
+            r[14] = (float)-(r20 * tx + r21 * ty + r22 * tz);
+            r[15] = 1;
+            return r;
+        }
+
+        public static float[] Translation(float x, float y, float z) => new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1 };
+
+        /// <summary>Largest absolute difference between two matrices' entries.</summary>
+        public static float MaxDifference(float[] a, float[] b)
+        {
+            float d = 0;
+            for (int k = 0; k < 16; k++) d = Math.Max(d, Math.Abs(a[k] - b[k]));
+            return d;
+        }
+
         public static void TransformPoint(float[] m, float x, float y, float z, out float ox, out float oy, out float oz)
         {
             ox = m[0] * x + m[4] * y + m[8] * z + m[12];
