@@ -1,0 +1,234 @@
+# FMF: the Wardrobe slot of every costume part of the game (SecretFlasherManaka, the 188 parts of 2026-11).
+# The game files its parts by series only; its CostumeCategory says just Bra (any inner main garment) / Shoes / Default.
+# Ids are FMF's stable game ids: game/<CosplayType>/<part index>. Names are the English ones, for reading only.
+# A part missing here (a game update) gets a slot guessed from its flags (Logic/Core/SlotGuess.FromGameFlags).
+
+# General (Head)
+game/GeneralHead/0 = Face           # Mask
+game/GeneralHead/1 = Face           # Glasses
+game/GeneralHead/2 = Face           # Sunglasses
+game/GeneralHead/3 = Face           # Pacifier
+game/GeneralHead/4 = Head           # Police Hat
+game/GeneralHead/5 = Face           # Gag
+game/GeneralHead/6 = Face           # Black Censor Bar
+game/GeneralHead/7 = Face           # Blindfold
+game/GeneralHead/8 = Face           # Bandage Blindfold
+
+# General (Upper Body)
+game/GeneralUpperBody/0 = Neck              # Collar
+game/GeneralUpperBody/1 = Neck              # Scarf
+game/GeneralUpperBody/2 = Neck              # Collar (Sex-use)
+game/GeneralUpperBody/3 = Underwear         # Bra
+game/GeneralUpperBody/4 = Underwear         # Lace Panties
+game/GeneralUpperBody/5 = Piercings & body  # Condom
+game/GeneralUpperBody/6 = Top               # Raincoat
+game/GeneralUpperBody/7 = Top               # Fur
+game/GeneralUpperBody/8 = Neck              # Necktie
+game/GeneralUpperBody/9 = Accessories       # Pervert Sign
+game/GeneralUpperBody/10 = Top              # Fishnet Shirt
+game/GeneralUpperBody/11 = Accessories      # Randoseru
+game/GeneralUpperBody/12 = Piercings & body # Nipple Pasties
+game/GeneralUpperBody/13 = Arms & hands     # Gloves
+game/GeneralUpperBody/14 = Underwear        # Panties
+game/GeneralUpperBody/15 = Piercings & body # Bandage (Nipples)
+game/GeneralUpperBody/16 = Piercings & body # Ofuda (Nipples)
+game/GeneralUpperBody/17 = Piercings & body # Gentleman's Hand (Chest)
+game/GeneralUpperBody/18 = Piercings & body # Cross Nipple Piercings
+game/GeneralUpperBody/19 = Piercings & body # Nipple Piercings
+game/GeneralUpperBody/20 = Arms & hands     # Fishnet Gloves
+game/GeneralUpperBody/21 = Arms & hands     # Long Leather Gloves
+game/GeneralUpperBody/22 = Arms & hands     # Full Gloves
+game/GeneralUpperBody/23 = Underwear        # Slingshot Bikini
+game/GeneralUpperBody/24 = Accessories      # Harness
+game/GeneralUpperBody/25 = Underwear        # Competitive Swimsuit
+game/GeneralUpperBody/26 = Underwear        # School Swimsuit
+game/GeneralUpperBody/27 = Top              # Rubber Suit
+game/GeneralUpperBody/28 = Underwear        # Open-Cup Bikini Bra
+game/GeneralUpperBody/29 = Underwear        # Open-Crotch Bikini Bottoms
+game/GeneralUpperBody/30 = Underwear        # Micro Bikini Bra
+game/GeneralUpperBody/31 = Underwear        # Micro Bikini Bottoms
+game/GeneralUpperBody/32 = Accessories      # Kikkou Shibari
+
+# General (Feet)
+game/GeneralLeg/0 = Feet            # Rain Boots
+game/GeneralLeg/1 = Legs            # Knee-high Socks
+game/GeneralLeg/2 = Legs            # Lace Stockings
+game/GeneralLeg/3 = Legs            # Lace Stockings (Dark)
+game/GeneralLeg/4 = Legs            # Fishnet Stockings
+game/GeneralLeg/5 = Legs            # Fine Fishnet Stockings
+game/GeneralLeg/6 = Legs            # Fishnet Stockings (Dark)
+game/GeneralLeg/7 = Legs            # Fine Fishnet Stockings (Dark)
+game/GeneralLeg/8 = Legs            # Stockings
+game/GeneralLeg/9 = Legs            # Striped Stockings
+game/GeneralLeg/10 = Feet           # Heels
+game/GeneralLeg/11 = Feet           # Sneakers
+game/GeneralLeg/12 = Feet           # Stiletto Heels
+game/GeneralLeg/13 = Legs           # Garter Belt
+game/GeneralLeg/14 = Feet           # Boots
+game/GeneralLeg/15 = Feet           # Long Boots
+game/GeneralLeg/16 = Feet           # High-Heeled Boots
+
+# General (Genitals)
+game/GeneralGenital/0 = Piercings & body    # Crotch Patch
+game/GeneralGenital/1 = Piercings & body    # Anal Plug
+game/GeneralGenital/2 = Piercings & body    # Bandage (Genitals)
+game/GeneralGenital/3 = Piercings & body    # Ofuda (Genitals)
+game/GeneralGenital/4 = Piercings & body    # Gentleman's Hand (Genitals)
+game/GeneralGenital/5 = Piercings & body    # Anal Beads
+game/GeneralGenital/6 = Piercings & body    # Bunny Tail Plug
+game/GeneralGenital/7 = Piercings & body    # Carrot
+game/GeneralGenital/8 = Piercings & body    # Tail Plug
+game/GeneralGenital/9 = Piercings & body    # Light-Up Anal Plug
+
+# Succubus Cosplay
+game/SuccubusCosplay/0 = Head       # Horns
+game/SuccubusCosplay/1 = Top        # Top
+game/SuccubusCosplay/2 = Accessories # Wings
+game/SuccubusCosplay/3 = Bottom     # Skirt
+game/SuccubusCosplay/4 = Underwear  # Panties
+game/SuccubusCosplay/5 = Accessories # Tail
+
+# Tactical Maid
+game/TacticalMaid/0 = Neck          # Choker
+game/TacticalMaid/1 = Top           # One-piece Dress
+game/TacticalMaid/2 = Arms & hands  # Sleeves
+game/TacticalMaid/3 = Accessories   # Harness Belt
+game/TacticalMaid/4 = Top           # Apron
+game/TacticalMaid/5 = Head          # Ribbon
+game/TacticalMaid/6 = Legs          # Leg Bag
+game/TacticalMaid/7 = Legs          # Stockings
+game/TacticalMaid/8 = Legs          # Ankle Belt
+game/TacticalMaid/9 = Feet          # Loafers
+
+# Ninja
+game/Ninja/0 = Face                 # Face Mask
+game/Ninja/1 = Face                 # Mask
+game/Ninja/2 = Arms & hands         # Sleeves
+game/Ninja/3 = Top                  # Top
+game/Ninja/4 = Feet                 # Boots
+
+# Sister
+game/Cultist/0 = Head               # Veil
+game/Cultist/1 = Face               # Face Veil
+game/Cultist/2 = Top                # Top
+game/Cultist/3 = Underwear          # Leotard
+game/Cultist/4 = Top                # Chest Curtain
+game/Cultist/5 = Neck               # Neck Scarf
+game/Cultist/6 = Top                # Shoulder Frills
+game/Cultist/7 = Arms & hands       # Arm Frills
+game/Cultist/8 = Legs               # Socks
+game/Cultist/9 = Feet               # Shoes
+game/Cultist/10 = Underwear         # Panties
+
+# Furry Cosplay
+game/NekoFril/0 = Head              # Cat Ears
+game/NekoFril/1 = Head              # Fox Ears
+game/NekoFril/2 = Arms & hands      # Gloves
+game/NekoFril/3 = Accessories       # Tail
+game/NekoFril/4 = Feet              # Shoes
+
+# Bunny
+game/Bunny/0 = Head                 # Bunny Head
+game/Bunny/1 = Top                  # Top
+game/Bunny/2 = Top                  # Top Harness
+game/Bunny/3 = Bottom               # Under Harness
+game/Bunny/4 = Top                  # Jacket
+game/Bunny/5 = Piercings & body     # Nipple Pasties
+game/Bunny/6 = Legs                 # Socks
+game/Bunny/7 = Feet                 # Shoes
+
+# Latex Pony
+game/LatexPonyGirl/0 = Head         # Ears
+game/LatexPonyGirl/1 = Face         # Full-Face Mask
+game/LatexPonyGirl/2 = Head         # Headgear
+game/LatexPonyGirl/3 = Neck         # Collar
+game/LatexPonyGirl/4 = Top          # Top
+game/LatexPonyGirl/5 = Piercings & body # Nipple Pasties
+game/LatexPonyGirl/6 = Arms & hands # Gloves
+game/LatexPonyGirl/7 = Bottom       # Hip Belt
+game/LatexPonyGirl/8 = Accessories  # Tail
+game/LatexPonyGirl/9 = Feet         # Boots
+
+# Jumpsuit
+game/JumpSuit/0 = Top               # Suit
+game/JumpSuit/1 = Feet              # Boots
+
+# Guard
+game/LzJailer/0 = Head              # Cap
+game/LzJailer/1 = Top               # Jacket
+game/LzJailer/2 = Underwear         # Leotard
+game/LzJailer/3 = Bottom            # Shorts
+game/LzJailer/4 = Legs              # Leg Bag
+game/LzJailer/5 = Feet              # Boots
+
+# Cowgirl
+game/Cow/0 = Head                   # Cow Hairband
+game/Cow/1 = Neck                   # Bell Collar
+game/Cow/2 = Arms & hands           # Cow Gloves
+game/Cow/3 = Underwear              # Cow Bra
+game/Cow/4 = Underwear              # Cow Panties
+game/Cow/5 = Piercings & body       # Cow Tail Plug
+game/Cow/6 = Feet                   # Cow Boots
+
+# Wild Beast
+game/WildBeast/0 = Neck             # Neck Fluff
+game/WildBeast/1 = Bottom           # Belt
+game/WildBeast/2 = Piercings & body # Nipple Fluff Pasties
+game/WildBeast/3 = Arms & hands     # Wrist Fluff
+game/WildBeast/4 = Bottom           # Hot Pants
+game/WildBeast/5 = Legs             # Thigh Fluff
+game/WildBeast/6 = Legs             # Ankle Fluff
+
+# Suit A
+game/SuitChic/0 = Top               # Shirt
+game/SuitChic/1 = Top               # Jacket
+game/SuitChic/2 = Accessories       # Card
+game/SuitChic/3 = Bottom            # Skirt
+game/SuitChic/4 = Bottom            # Suit Pants
+game/SuitChic/5 = Underwear         # Panties
+game/SuitChic/6 = Legs              # Stockings
+game/SuitChic/7 = Feet              # Shoes
+
+# Suit B
+game/SuitLuxe/0 = Neck              # Choker
+game/SuitLuxe/1 = Top               # Jacket
+game/SuitLuxe/2 = Top               # Top
+game/SuitLuxe/3 = Bottom            # Suit Pants
+game/SuitLuxe/4 = Feet              # Shoes
+
+# Adult Sweater
+game/Sweater/0 = Top                # Top
+game/Sweater/1 = Underwear          # Panties
+game/Sweater/2 = Arms & hands       # Arm Warmers
+game/Sweater/3 = Legs               # Leg Warmers
+
+# Down Jacket Set
+game/Glossy/0 = Top                 # Down Jacket
+game/Glossy/1 = Top                 # Knit Sweater
+game/Glossy/2 = Feet                # Long Boots
+
+# School Uniform A
+game/SchoolHoodie/0 = Neck          # Ribbon
+game/SchoolHoodie/1 = Neck          # Necktie
+game/SchoolHoodie/2 = Top           # Hoodie
+game/SchoolHoodie/3 = Accessories   # Backpack
+game/SchoolHoodie/4 = Top           # Shirt
+game/SchoolHoodie/5 = Bottom        # Skirt
+game/SchoolHoodie/6 = Legs          # Socks
+game/SchoolHoodie/7 = Feet          # Shoes
+
+# School Uniform B
+game/SchoolGal/0 = Top              # Blazer
+game/SchoolGal/1 = Top              # Winter Shirt
+game/SchoolGal/2 = Neck             # Necktie
+game/SchoolGal/3 = Top              # Winter Cardigan
+game/SchoolGal/4 = Bottom           # Skirt
+game/SchoolGal/5 = Accessories      # Bag
+game/SchoolGal/6 = Legs             # Socks
+game/SchoolGal/7 = Feet             # Shoes
+game/SchoolGal/8 = Piercings & body # Earrings
+game/SchoolGal/9 = Neck             # Necklace
+game/SchoolGal/10 = Arms & hands    # Bracelet
+game/SchoolGal/11 = Top             # Summer Shirt
+game/SchoolGal/12 = Neck            # Ribbon
+game/SchoolGal/13 = Top             # Summer Cardigan

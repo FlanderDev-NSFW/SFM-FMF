@@ -143,6 +143,15 @@ namespace FMF.Clothing
             return names;
         }
 
+        /// <summary>The outfit's slot, guessed from the body regions its model is skinned to (only joints named like her bones count).</summary>
+        public static Logic.Core.Slot SlotOf(ClOutfit outfit)
+        {
+            var model = Load(GlbPath(outfit));
+            if (model.Error != null) return Logic.Core.Slot.Accessories;
+            var part = model.Part;
+            return Logic.Core.SlotGuess.FromWeights(part.JointNames, part.Joints, part.Weights, null);
+        }
+
         public static string GlbPath(ClOutfit outfit) => Path.GetFullPath(Path.Combine(outfit.FolderPath, outfit.Glb));
 
         /// <summary>

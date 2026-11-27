@@ -118,7 +118,7 @@ namespace FMF.Tests
         }
 
         // The shape of a slot as the game writes it (Easy Save 3, pretty-printed, bare integer keys), cut down.
-        private const string Slot =
+        private const string SaveSlotText =
             "{\r\n\t\"Yoke.Chance\" : {\r\n\t\t\"__type\" : \"double\",\r\n\t\t\"value\" : 0\r\n\t},\r\n" +
             "\t\"Mod.Text\" : {\"__type\" : \"string\", \"value\" : \"a \\\"quoted\\\" {brace} [x] : , \\u0041\"},\r\n" +
             "\t\"GameStateData\" : {\r\n\t\t\"__type\" : \"ExposureUnnoticed2.Scripts.InGame.GameStateData,Assembly-CSharp\",\r\n\t\t\"value\" : {\r\n" +
@@ -134,21 +134,21 @@ namespace FMF.Tests
         private static void SavedCostumeTablesTests()
         {
             Console.WriteLine("SavedCostumeTables");
-            Check(SavedCostumeTables.TryRead(Slot, out var t, out string err) && err == null, "a slot as the game writes it is read");
+            Check(SavedCostumeTables.TryRead(SaveSlotText, out var t, out string err) && err == null, "a slot as the game writes it is read");
             var expected = new HashSet<int> { 30008, 170005, 0, 90009, 20011, 170004, -3, 5 };
             Check(t.Ids.SetEquals(expected), "every id of the four tables, bare keys, negative ones too");
             Check(!t.Ids.Contains(40008) && !t.Ids.Contains(40009), "tables of the same name nested deeper (loadouts) are not the game's");
             Check(t.TablesFound == 4 && t.IsEquipped(170005) && !t.IsEquipped(170004) && !t.IsEquipped(30008), "the saved equipped state; ids not in that table are not equipped");
-            Check(SavedCostumeTables.TryRead(Slot.Replace("\"PlayerCosplayPartsDict\" : {20011:false,170004:false,170005:true,-3:false}", "\"PlayerCosplayPartsDict\" : null"), out t, out err)
+            Check(SavedCostumeTables.TryRead(SaveSlotText.Replace("\"PlayerCosplayPartsDict\" : {20011:false,170004:false,170005:true,-3:false}", "\"PlayerCosplayPartsDict\" : null"), out t, out err)
                   && t.TablesFound == 4 && t.EquippedById.Count == 0 && !t.Ids.Contains(20011), "a table saved as null holds nothing");
             Check(!SavedCostumeTables.TryRead("{\"Yoke.Chance\" : {\"__type\" : \"double\", \"value\" : 0}}", out t, out err) && t == null && err.Contains("no GameStateData"), "a file without the game's state");
             Check(!SavedCostumeTables.TryRead("{\"GameStateData\" : {\"__type\" : \"x\", \"value\" : {\"CurrentStageType\" : 0}}}", out _, out err) && err.Contains("none of the costume tables"), "a state without the tables (a changed format) is not trusted");
             bool cutRefused = true;
-            for (int cut = 1; cut < Slot.Length - 1; cut += 7)
-                cutRefused &= !SavedCostumeTables.TryRead(Slot.Substring(0, cut), out _, out err) && err != null;
+            for (int cut = 1; cut < SaveSlotText.Length - 1; cut += 7)
+                cutRefused &= !SavedCostumeTables.TryRead(SaveSlotText.Substring(0, cut), out _, out err) && err != null;
             Check(cutRefused, "a file cut anywhere is refused with a reason, never half read");
-            Check(!SavedCostumeTables.TryRead(Slot.Replace("20011:false", "abc:false"), out _, out err) && err.Contains("not an id"), "a key that is not a number");
-            Check(!SavedCostumeTables.TryRead(Slot + " x", out _, out err) && err.Contains("after the save"), "text after the file");
+            Check(!SavedCostumeTables.TryRead(SaveSlotText.Replace("20011:false", "abc:false"), out _, out err) && err.Contains("not an id"), "a key that is not a number");
+            Check(!SavedCostumeTables.TryRead(SaveSlotText + " x", out _, out err) && err.Contains("after the save"), "text after the file");
             Check(!SavedCostumeTables.TryRead("", out _, out err) && !SavedCostumeTables.TryRead(null, out _, out _), "nothing to read");
         }
 

@@ -10,6 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\FMF\Logic\**\*.cs" Link="Logic\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The hub API's BodyParts / Blocks, which FMF's core uses for restraints (ItemDef.Holds). -->
+    <Compile Include="..\..\src\RestraintHub\Logic\BodyPartsAndBlocks.cs" Link="Api\BodyPartsAndBlocks.cs" />
     <Compile Include="..\..\lib\SfmKit\Pure\**\*.cs" Link="SfmKit.Pure\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

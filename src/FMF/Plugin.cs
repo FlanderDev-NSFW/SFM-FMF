@@ -59,6 +59,12 @@ namespace FMF
         /// <summary>Diagnostics: each drawn item that is shown - its skinned bounds' centre minus its Neck bone, in her space
         /// (rotated with her root), and the Neck's world position. Constant offsets while she walks = the drawing follows her.</summary>
         public static string Drawn => GlbDrawing.Follow();
+
+        /// <summary>Diagnostics: the registry's counts (<c>game get 'FMF.Plugin::ItemCounts'</c>).</summary>
+        public static string ItemCounts => Items.Describe();
+
+        /// <summary>Diagnostics: the items of a slot or kind, e.g. <c>game call FMF.Plugin ItemList Top</c>.</summary>
+        public static string ItemList(string what) => Items.List(what);
     }
 
     public sealed class FmfBehaviour : MonoBehaviour
@@ -69,7 +75,11 @@ namespace FMF
         {
             try
             {
-                if (CostumeRecords.TryAdd()) BodyObjects.Tick();
+                if (CostumeRecords.TryAdd())
+                {
+                    BodyObjects.Tick();
+                    Items.Tick();
+                }
             }
             catch (Exception e) { Plugin.Fail("update", e); }
             try

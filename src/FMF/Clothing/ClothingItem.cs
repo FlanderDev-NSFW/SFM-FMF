@@ -15,6 +15,8 @@ namespace FMF.Clothing
         public CosplayType Series;
         public string Name;
         public string Description = "";
+        /// <summary>Where it sits; None = guessed (from the model's skin weights for pack outfits).</summary>
+        public Logic.Core.Slot Slot = Logic.Core.Slot.None;
         /// <summary>The game's HiddenBodyPartsByCostumeType flags (<see cref="Logic.Coverage"/>).</summary>
         public int Covers;
         public int StrangeBonus;

@@ -390,3 +390,33 @@ without FMF; then time the start and the first equip against Cosplay Loader.
   for the UI work.
 - No post-processing on the preview camera (the main camera's look is not copied); the box is the game's small dialog.
 
+## Structure, step 1 - the item registry (2026-11-27, L2)
+
+**What** (`Logic/Core/` pure, `Items.cs` the glue):
+- `ItemDef` - one description for every item: id, kind (Clothing / Restraint / Placeable / Toy / Item / Prop), source (Game / Pack /
+  Mod), set, name, slot, what it covers, what a restraint holds, price, rank, settings. Data only: putting it on stays with the source.
+- `Registry` - every item by stable id from every source; `ReplaceSource` for a source that changes; queries in the Wardrobe's
+  order (kind, slot, set, name), sets with counts, search by every word.
+- `Slot` / `Slots` - the Wardrobe's categories. **Only Feet is exclusive**: the game layers everything else (shirt under jacket, bra
+  with panties, scarf with collar), so a first rule with exclusive Neck / Top / Bottom / Underwear was dropped.
+- `SlotGuess` - a pack outfit's slot from the body regions its model is skinned to (both collars -> Neck; a leash's proxy bones do
+  not count); a game part's from its flags (fallback only).
+- `SlotTable` + `Data/game-slots.txt` (embedded) - the slot of each of the game's 188 parts by stable id (`game/<series>/<index>`).
+  Needed because the game files parts by series only: its `CostumeCategory` is Bra (any inner main garment: shirts, jackets,
+  swimsuits, a skirt ...) / Shoes / Default, and `HiddenPartsType` is 0 for most parts - the flags alone put 123 of 188 into
+  Accessories. `BepInEx/cache/FMF/game-parts.tsv` lists every part with its flags and slot (rewritten on each start).
+- `TryOn` - the left-click preview's model: clicked items toggle, exclusive slots take off, change list offs first; putting an item
+  back cancels its own change.
+- `Items` fills the registry: "game" (records that are assets - positive instance id; other mods' runtime records skipped), names /
+  descriptions through `Localizer.Trans`, series names from `SeriesNameKey`, price, release rank; "clothing" (FMF's records, pack
+  slot from the model); "hub" (`Hub.All` without placeables' in-use states, `Hub.Places`, ids `rh/<hub id>`), refreshed when the
+  hub's count changes.
+
+**Evidence:** 138 / 138 unit tests (registry, slot names, guesses, try-on, the table; the shipped table: 188 valid lines). In game
+(second copy): "game-slots.txt 188 parts", "game 188 (3 runtime records of other mods skipped)", "hub 9" -> 200 items: Clothing/Game
+188, Clothing/Pack 3, Restraint/Mod 7, Placeable/Mod 2; clothing by slot Head 11, Face 12, Neck 17, Top 31, Bottom 11, Underwear 18,
+Arms & hands 13, Legs 22, Feet 21, Piercings & body 22, Accessories 13; 0 exceptions in 120 frames.
+
+**Not yet:** the piercing mods' items (their records are runtime records: they need an FMF adapter or to become packs); owned state
+(the game's table) and FMF's own saved state beyond `FMF.Worn`; the restraint rules (holds / blocks) stay in the hub for now.
+

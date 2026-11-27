@@ -252,6 +252,7 @@ namespace FMF.Tests
             GltfPackTests();
             RebindTests();
             ClMaterialTests();
+            CoreTests();
         }
 
         /// <summary>The installed Cosplay Loader packs, read where a game folder is found (the kit's dev copy or SFM_GAME_DIR); never copied.</summary>
@@ -292,6 +293,8 @@ namespace FMF.Tests
                                   " joints, size " + Gltf.Number(b[3] - b[0]) + " x " + Gltf.Number(b[4] - b[1]) + " x " + Gltf.Number(b[5] - b[2]) +
                                   ", uv " + (part.Uv0 != null) + ", " + data.Model.Images.Count + " image(s), " + sw.ElapsedMilliseconds + " ms");
                 Check(part.VertexCount > 0 && part.Triangles.Length > 0 && weightsOk && part.Uv0 != null, "pack " + name + ": vertices, triangles, UVs, weights summing to 1");
+                var guessed = FMF.Logic.Core.SlotGuess.FromWeights(part.JointNames, part.Joints, part.Weights, null);
+                Check(guessed == FMF.Logic.Core.Slot.Neck, "pack " + name + ": slot guessed from its skin weights = Neck (got " + guessed + ")");
                 if (name == "PetCollar")
                     Check(part.JointNames.Length == 68 && new[] { "Hips", "Spine", "Chest", "Neck", "PetLeashSeg_000" }.All(part.JointNames.Contains),
                         "PetCollar: 68 joints with Hips, Spine, Chest, Neck, PetLeashSeg_000 (as recorded in docs/knowledge/cosplay-loader.md)");
