@@ -253,6 +253,7 @@ namespace FMF.Tests
             RebindTests();
             ClMaterialTests();
             CoreTests();
+            PackTests();
         }
 
         /// <summary>The installed Cosplay Loader packs, read where a game folder is found (the kit's dev copy or SFM_GAME_DIR); never copied.</summary>

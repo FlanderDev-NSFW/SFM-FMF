@@ -420,3 +420,30 @@ Arms & hands 13, Legs 22, Feet 21, Piercings & body 22, Accessories 13; 0 except
 **Not yet:** the piercing mods' items (their records are runtime records: they need an FMF adapter or to become packs); owned state
 (the game's table) and FMF's own saved state beyond `FMF.Worn`; the restraint rules (holds / blocks) stay in the hub for now.
 
+## Structure, step 2 - FMF's own pack format (2026-11-27, L3)
+
+**What:** `docs/PackFormat.md` (for pack authors and F3M): a folder in `BepInEx/plugins/FMF/Packs/` with `pack.json` (id, name,
+author, version, license, items) and / or `items/*.json`, models GLB, textures PNG / JPEG, materials inline with Cosplay Loader's
+spec fields. Pure reader + checker `Logic/Packs/PackFormat.cs` (every problem: severity, file, field, message; an item with an error
+is left out), `HerSkeleton` (her 78 bone names), `GameSeries` (the 21 series). In game `Clothing/PackLoader.cs` (at plugin load:
+items become FMF clothing records) and `GlbDrawing` drawing from a `Look` (model + material) for packs and Cosplay Loader outfits
+alike. Without the game: `./tools/dev.ps1 fmf check <pack folder>` (kit command -> `tools/FMF.PackCheck`, the same code).
+Test pack: `dotnet run --project tests/FMF.Tests -- --write-test-pack <dir>` writes `fmf.test` from code (a ring bound to Neck with an
+identity inverse bind, a 4x4 PNG, an item with a missing model, one with a misspelled slot).
+
+**Evidence:**
+- 12 new unit tests (150 / 150): the test pack (good item fields, language, material, the two refusals), a model with none of her
+  bone names, a texture outside the pack, an unknown body part / series, a negative price, an unsupported kind, a missing name,
+  a guessed slot, no pack.json, a bad pack id, a newer format.
+- In game (second copy, the test pack in `Packs/fmf.test`): the log names each problem ("itemsroken.json [model]: 'models/missing.glb'
+  not found in the pack", "items	ypo.json [slot]: 'Nekc' is not a slot", "[colour] ... a typo?"), "packs: 1 packs, 1 items, 2 errors,
+  3 warnings"; the ring became record GeneralUpperBody #34; the registry 201 items (Neck 18). Put on (`SetCosplayActive
+  GeneralUpperBody 34`): "drawn: fmf.test/ring - 50 vertices, 1 joints on her bones (root Neck), bind spread 0, material: Standard,
+  1 textures, 1 values", the red band around her neck under ShockCollar's collar (screenshots, with and without the Pet Collar).
+  Control: the two broken items are not records.
+- `fmf check` on the same folder: the ring "ok ... Neck, series GeneralUpperBody, 120 RP rank 2", the same 2 errors and 3 warnings,
+  exit code 1.
+
+**Not yet:** price / rank in the game's record and the Online Shop; icons for pack items in the UI; the game's language for names;
+live reload; dynamic bones; other kinds than clothing.
+

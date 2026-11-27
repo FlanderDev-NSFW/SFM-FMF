@@ -17,6 +17,10 @@ namespace FMF.Clothing
         public string Description = "";
         /// <summary>Where it sits; None = guessed (from the model's skin weights for pack outfits).</summary>
         public Logic.Core.Slot Slot = Logic.Core.Slot.None;
+        /// <summary>The pack or set it belongs to (shown in "By set"); null = its id's pack part.</summary>
+        public string Set;
+        /// <summary>Price in RP (0 = not sold) and the rank needed to buy it.</summary>
+        public int Price, Rank;
         /// <summary>The game's HiddenBodyPartsByCostumeType flags (<see cref="Logic.Coverage"/>).</summary>
         public int Covers;
         public int StrangeBonus;

@@ -37,10 +37,38 @@ namespace FMF.Clothing
 
         public static string MaterialsRoot => Path.Combine(Paths.PluginPath, "ModMaterials");
 
-        public static GameObject Build(Transform bodyObject, ClOutfit outfit)
+        /// <summary>How an item looks: its model and material, whatever its source.</summary>
+        internal sealed class Look
+        {
+            public string ItemId, GlbPath, SpecName, BaseColorPath;
+            public ClMaterialSpec Spec;
+        }
+
+        private static Look LookOf(ClOutfit outfit)
+        {
+            ClMaterialSpec spec = null;
+            if (outfit.MaterialRef != null) Specs().TryGetValue(outfit.MaterialRef, out spec);
+            return new Look
+            {
+                ItemId = outfit.ItemId,
+                GlbPath = GlbPath(outfit),
+                SpecName = outfit.MaterialRef,
+                Spec = spec,
+                BaseColorPath = outfit.BaseColor != null ? Path.GetFullPath(Path.Combine(outfit.FolderPath, outfit.BaseColor)) : null,
+            };
+        }
+
+        private static Look LookOf(Logic.Packs.PackItem item) =>
+            new Look { ItemId = item.Def.Id, GlbPath = item.ModelPath, Spec = item.Material, SpecName = item.Material != null ? "inline" : null };
+
+        public static GameObject Build(Transform bodyObject, ClOutfit outfit) => Build(bodyObject, LookOf(outfit));
+
+        public static GameObject Build(Transform bodyObject, Logic.Packs.PackItem item) => Build(bodyObject, LookOf(item));
+
+        internal static GameObject Build(Transform bodyObject, Look outfit)
         {
             var total = Stopwatch.StartNew();
-            var model = Load(GlbPath(outfit));
+            var model = Load(outfit.GlbPath);
             if (model.Error != null) return Fail(outfit, model.Error);
 
             var avatar = bodyObject.GetComponentInParent<PlayerAvatarObjectReferencer>();
@@ -159,9 +187,15 @@ namespace FMF.Clothing
         /// part to frame: the vertices whose heaviest joint is one of her bones (a collar, not its leash on proxy bones); all
         /// vertices when none is or her skeleton is not known.
         /// </summary>
-        public static (Mesh Mesh, Material Material, Vector3 Focus, float Radius) IconSubject(ClOutfit outfit, ICollection<string> herBones)
+        public static (Mesh Mesh, Material Material, Vector3 Focus, float Radius) IconSubject(ClOutfit outfit, ICollection<string> herBones) =>
+            IconSubject(LookOf(outfit), herBones);
+
+        public static (Mesh Mesh, Material Material, Vector3 Focus, float Radius) IconSubject(Logic.Packs.PackItem item, ICollection<string> herBones) =>
+            IconSubject(LookOf(item), herBones);
+
+        internal static (Mesh Mesh, Material Material, Vector3 Focus, float Radius) IconSubject(Look outfit, ICollection<string> herBones)
         {
-            var model = Load(GlbPath(outfit));
+            var model = Load(outfit.GlbPath);
             if (model.Error != null) { Plugin.Logger.LogWarning("icon: " + outfit.ItemId + ": " + model.Error); return (null, null, Vector3.zero, 0f); }
             var part = model.Part;
             var posed = part.RestPosed();
@@ -199,7 +233,7 @@ namespace FMF.Clothing
             return (mesh, BuildMaterial(outfit, out _), focus, radius);
         }
 
-        private static GameObject Fail(ClOutfit outfit, string why)
+        private static GameObject Fail(Look outfit, string why)
         {
             Status = "failed " + outfit.ItemId;
             Plugin.Logger.LogWarning("[SFM-ACCEPT] drawn: " + outfit.ItemId + " not drawn: " + why);
@@ -233,7 +267,7 @@ namespace FMF.Clothing
             return model;
         }
 
-        private static Mesh BuildMesh(ClOutfit outfit, SkinnedPart part, Rebind plan)
+        private static Mesh BuildMesh(Look outfit, SkinnedPart part, Rebind plan)
         {
             int n = part.VertexCount;
             var mesh = new Mesh { name = "FMF " + outfit.ItemId };
@@ -277,10 +311,9 @@ namespace FMF.Clothing
             return mesh;
         }
 
-        private static Material BuildMaterial(ClOutfit outfit, out string note)
+        private static Material BuildMaterial(Look outfit, out string note)
         {
-            ClMaterialSpec spec = null;
-            if (outfit.MaterialRef != null) Specs().TryGetValue(outfit.MaterialRef, out spec);
+            var spec = outfit.Spec;
             string wanted = spec?.Shader;
             var shader = string.IsNullOrEmpty(wanted) ? null : Shader.Find(wanted);
             bool fallback = shader == null;
@@ -309,14 +342,14 @@ namespace FMF.Clothing
                 if (spec.Transparent) mat.renderQueue = spec.RenderQueue > 0 ? spec.RenderQueue : 3000;
                 else if (spec.RenderQueue > 0) mat.renderQueue = spec.RenderQueue;
             }
-            else if (outfit.BaseColor != null)
+            else if (outfit.BaseColorPath != null)
             {
-                var tex = Texture(Path.GetFullPath(Path.Combine(outfit.FolderPath, outfit.BaseColor)), linear: false);
+                var tex = Texture(outfit.BaseColorPath, linear: false);
                 if (tex != null) { mat.SetTexture("_MainTex", tex); textures++; }
             }
             // Standard reads its normal map only with this keyword (Cosplay Loader does not set it).
             if (shader.name == "Standard" && mat.HasProperty("_BumpMap") && mat.GetTexture("_BumpMap") != null) mat.EnableKeyword("_NORMALMAP");
-            note = (spec == null ? (outfit.MaterialRef != null ? "spec '" + outfit.MaterialRef + "' not found, " : "no spec, ") : "") +
+            note = (spec == null ? (outfit.SpecName != null ? "spec '" + outfit.SpecName + "' not found, " : "no spec, ") : "") +
                    shader.name + (fallback && wanted != null ? " (" + wanted + " is not in the game)" : "") + ", " + textures + " textures, " + values + " values, " + skipped + " not on the shader";
             return mat;
         }

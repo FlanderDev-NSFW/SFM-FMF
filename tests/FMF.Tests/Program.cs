@@ -23,8 +23,15 @@ namespace FMF.Tests
             catch (Exception other) { Console.WriteLine("        got " + other.GetType().Name); Check(false, name); }
         }
 
-        private static int Main()
+        private static int Main(string[] args)
         {
+            int w = Array.IndexOf(args, "--write-test-pack");
+            if (w >= 0 && w + 1 < args.Length)
+            {
+                WriteTestPack(args[w + 1]);
+                Console.WriteLine("test pack written to " + args[w + 1]);
+                return 0;
+            }
             ItemIdTests();
             WornSetTests();
             CoverageTests();
