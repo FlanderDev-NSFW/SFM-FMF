@@ -107,6 +107,11 @@ namespace FMF.Tests
             Check(CoatRule.MayPutOn(9, false, 30f), "covering, coat not dropped here (she wears it): on");
             Check(CoatRule.MayPutOn(9, true, 0.98f) && !CoatRule.MayPutOn(9, true, 1.0f) && !CoatRule.MayPutOn(-1, true, 2.6f),
                 "covering, coat dropped here: only within 1 m of it (0.98 yes, 1.0 no; -1 = covers everything)");
+
+            // Map names for the Placed tab
+            Check(FMF.Logic.MapNames.Display("Apart") == "Apartment" && FMF.Logic.MapNames.Display("StationFront") == "Station Front"
+                  && FMF.Logic.MapNames.Display("Park") == "Park" && FMF.Logic.MapNames.Display("TokyoStreet") == "Tokyo Street" && FMF.Logic.MapNames.Display(null) == "-",
+                "map names: the table, split at capitals otherwise");
         }
 
         private static string FindUp(string relative)

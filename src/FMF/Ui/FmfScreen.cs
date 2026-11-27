@@ -11,7 +11,7 @@ namespace FMF.Ui
     /// FMF's full screen (UI plan 2026-11-27): a header with the tabs (Q / E), the tab's body, key hints at the bottom. It lives on
     /// a game panel (<c>InGameUiManager.Open</c> with the game's choice panel, its own box hidden), so the game shows the cursor,
     /// holds her input and closes it with Escape - then the Wardrobe puts back what she wore for good. Opened from FMF's entry in
-    /// the TAB menu. Tabs: Wardrobe, Restraints (built); Placed, Outfits, Settings, Items &amp; Toys still to come.
+    /// the TAB menu. Tabs: Wardrobe, Restraints, Placed (built); Outfits, Settings, Items &amp; Toys still to come.
     /// </summary>
     internal static class FmfScreen
     {
@@ -23,11 +23,13 @@ namespace FMF.Ui
         private static UnityEngine.UI.Image[] _tabBacks;
         private static WardrobeTab _wardrobe;
         private static RestraintsTab _restraints;
+        private static PlacedTab _placed;
         private static TextMeshProUGUI _hints;
         private static readonly string[] TabHints =
         {
             "Q / E  tab      Z / X  category      Left click · Space  preview      Right click · Enter  equip / unequip      Esc  close (discards the preview)",
             "Q / E  tab      Left click  select      Right click · Enter  equip      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
+            "Q / E  tab      Left click  select      Right click · Enter  place here / pick up      Esc  close",
         };
         private static int _tab; // remembered: the screen opens on the last tab
         private static Transform _hiddenMenu; // the TAB menu, scaled to zero while FMF covers it (the game draws it above its child
@@ -128,9 +130,15 @@ namespace FMF.Ui
                 try { _restraints.Build(_body); }
                 catch (Exception e) { Plugin.Fail("restraints tab", e); }
             }
+            else if (_tab == 2)
+            {
+                _placed = new PlacedTab();
+                try { _placed.Build(_body); }
+                catch (Exception e) { Plugin.Fail("placed tab", e); }
+            }
             else
             {
-                var text = UiKit.Label(_body, "Coming", "The " + TabNames[_tab] + " tab comes next." + (_tab == 2 ? "\nUntil then: the restraint panel (U)." : ""), 24, UiKit.Muted, TextAlignmentOptions.Center);
+                var text = UiKit.Label(_body, "Coming", "The " + TabNames[_tab] + " tab comes next.", 24, UiKit.Muted, TextAlignmentOptions.Center);
                 UiKit.Stretch(text.rectTransform);
             }
             Plugin.Logger.LogInfo("[SFM-ACCEPT] screen: tab " + TabNames[_tab]);
@@ -142,6 +150,8 @@ namespace FMF.Ui
             _wardrobe = null;
             _restraints?.Close();
             _restraints = null;
+            _placed?.Close();
+            _placed = null;
         }
 
         public static void Close()
@@ -181,11 +191,12 @@ namespace FMF.Ui
             {
                 _wardrobe?.Tick();
                 _restraints?.Tick();
+                _placed?.Tick();
             }
             catch (Exception e) { Plugin.Fail("screen tick", e); }
         }
 
         /// <summary>Diagnostics.</summary>
-        public static string Describe() => Status + (IsOpen ? ", tab " + TabNames[_tab] + (_wardrobe != null ? ", " + _wardrobe.Status : "") + (_restraints != null ? ", " + _restraints.Status : "") : "");
+        public static string Describe() => Status + (IsOpen ? ", tab " + TabNames[_tab] + (_wardrobe != null ? ", " + _wardrobe.Status : "") + (_restraints != null ? ", " + _restraints.Status : "") + (_placed != null ? ", " + _placed.Status : "") : "");
     }
 }

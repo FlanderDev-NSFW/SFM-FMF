@@ -107,11 +107,19 @@ namespace RestraintHub
                 if (d < best) { best = d; nearest = placed; }
             }
             if (nearest == null) return "there is none on this map";
-            if (p.UsedAt == nearest) return "she is in it";
-            HideOne(nearest);
-            p._here.Remove(nearest);
-            Store.Remove(nearest.Record);
-            Plugin.Logger.LogInfo("[SFM-ACCEPT] picked up: " + p.Id + " on " + _stage + " at " + Fmt(nearest.Position));
+            return PickUp(nearest);
+        }
+
+        /// <summary>Pick up this placed one (FMF's Placed tab): null when done, else why not.</summary>
+        internal static string PickUp(Placed placed)
+        {
+            var p = placed?.Item;
+            if (p == null || !p._here.Contains(placed)) return "it is not on this map";
+            if (p.UsedAt == placed) return "she is in it";
+            HideOne(placed);
+            p._here.Remove(placed);
+            Store.Remove(placed.Record);
+            Plugin.Logger.LogInfo("[SFM-ACCEPT] picked up: " + p.Id + " on " + _stage + " at " + Fmt(placed.Position));
             return null;
         }
 

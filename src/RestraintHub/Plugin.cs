@@ -43,7 +43,7 @@ namespace RestraintHub
         {
             Logger = Log;
             OpenPanelKey = Config.Bind("Keys", "OpenPanel", "U",
-                "Key that opens and closes the restraint panel (wearables and placeables). " + KeysHelp);
+                "Key that opens and closes FMF's screen, on the tab used last (restraints, placed objects, wardrobe). " + KeysHelp);
             SelectKey = Config.Bind("Keys", "SelectNext", "B",
                 "Key that selects the next worn restraint (F and + / - act on the selected one). " + KeysHelp);
             ToggleConflictsKey = Config.Bind("Keys", "ToggleBlocking", "V",

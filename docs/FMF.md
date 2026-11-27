@@ -561,7 +561,7 @@ Put on (right click / Enter). The header switch is the hub's blocking (V, its co
   **No direct take-off** - as in the hub, she struggles out (F) or uses the key; the mockup's "Take off" button became "On her".
 - `ScreenMessages` (a postfix on `MessagePanelView.AddMessage`) lets the tab repeat the line its action caused in its status text;
   the game's banner is drawn above FMF's screen too.
-- Placeables stay in the hub panel (U) until the Placed tab; the TAB screen's Restraints tab no longer says "use U".
+- Placeables stayed in the hub panel (U) until the Placed tab (step 3); the TAB screen's Restraints tab no longer says "use U".
 - Also: the right-click lookup moved to `UiKit.IdUnder` (both tabs); the preview frames her whole body with raised arms (centre
   0.82 m, FOV 26); setting values are written with a "." whatever the system language (the German locale gave "35,19").
 
@@ -595,3 +595,33 @@ One vocabulary for both tabs, the game's own verb: **Equip / Unequip / Equipped*
 - Checked on the second copy (screenshots of both tabs after equipping, locking, a refused item and an Enter with a skipped shirt).
 - Left as they are: the hub's own messages shown in the game's banner ("Can't use the Arm & Leg Binders: the Spreader Bar holds her
   legs.") - they are RestraintHub's texts, also used outside FMF.
+
+## UI, step 3 - the Placed tab, and U opens FMF (2026-11-27, L3 with gaps)
+
+**What** (`Ui/PlacedTab.cs`, the "Placed" mockup): "On this map" (each placed object: distance, empty / in use, Pick up),
+"Place here" (each placeable: "Fits here" or "Not here: <why>"), "Other maps" (counts per map), the live preview and the selected
+one's details with one action button (Place here / Pick up; right click / Enter). Placing and picking up are the hub's
+`Placements` (new: `PickUp(Placed)` for one object; the old `PickUp(Placeable)` uses it for the nearest).
+- **Spots are checked once** when the tab opens and after each place / pick-up, not every frame: she can't move while the screen is
+  open, and the item mods' `FindSpot` writes a log line per call. The check is the hub's own pre-checks (on a map, in use, the
+  per-map limit) and then the mod's `FindSpot`, which places nothing.
+- Map names: `Logic/MapNames` (tested): Apart -> Apartment, Residence -> Residential Area, ...; unknown names split at capitals.
+- **U opens FMF** on the tab used last, U again closes it; with another menu open (the TAB menu) it does nothing. `HubPanel` is now
+  only that key: the hub's list panel is retired (the Restraints and Placed tabs do all it did). The config text of `Keys.OpenPanel`
+  says so. The phone app is unchanged.
+- Not built: the mockup's placing mode (an outline in the game view, turn with A / D, Enter to place) - placing stays the hub's
+  "in front of her, where she stands".
+
+**Evidence** (second copy, slot 0, her apartment; Hogtie and Wall Restraint installed):
+- The tab: "Map: Apartment", nothing placed, Hogtie "Fits here" (Hogtie's log: "place: ok (floor 'floor')"), Wall Restraint "Not
+  here: no wall in front of her" (its log: refused, the same reason), Other maps all 0 (screenshot).
+- Enter -> "placed: HogtieDevice on Apart at (-0.26, -0.00, -0.84)", the row "Hogtie | 1.1 m away · empty", the placeable "Not
+  here: there is one on this map already - pick it up first", the hub's placed status lists it. Enter (the placed row selected) ->
+  "picked up", the map empty again, Hogtie fits again.
+- Placed again, closed, walked to it, F -> "used: HogtieDevice -> Hogtie". Reopened: "0.0 m away · in use", Enter -> "Can't pick up
+  the Hogtie: she is in it." (screenshot: the preview shows her in the hogtie).
+- U from play -> the screen on Wardrobe; E E -> Placed; U -> closed; U -> open on Placed; in the TAB menu U did nothing. 0 FMF
+  errors or warnings in these runs.
+
+**Not checked:** objects placed on another map in "Other maps" (counted from the hub's store; all were 0); `MaxPerMap` > 1; the
+right mouse button itself.
