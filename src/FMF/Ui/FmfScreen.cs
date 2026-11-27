@@ -59,6 +59,14 @@ namespace FMF.Ui
 
         public static bool IsOpen => _view != null && _view.gameObject != null && _view.gameObject.activeInHierarchy;
 
+        /// <summary>Opens the screen on <paramref name="tab"/> (Wardrobe 0, Restraints 1, Placed 2, Outfits 3, Settings 4).</summary>
+        public static void Open(int tab)
+        {
+            _tab = tab;
+            if (IsOpen) Show(tab);
+            else Open();
+        }
+
         public static void Open()
         {
             var ui = InGameUiManager.Instance;

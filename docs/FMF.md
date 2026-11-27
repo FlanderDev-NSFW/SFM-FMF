@@ -725,3 +725,18 @@ Space, Enter, Delete, F2, P, V, Z / X, arrows, Page Up / Down, the panel key U) 
   `--gap 150`). 0 FMF errors.
 
 **Not checked:** a real keyboard (L4: typing speed, Shift, non-Latin layouts), a duplicate outfit name.
+
+## UI, step 7 - the game's Costume tab opens the Wardrobe (2026-11-27, L3)
+
+**What** (`Ui/CostumeTab.cs`; UI decision "costumes only in FMF"): a postfix on `InventoryPanelView.OnClickCategory` - when the
+view's `currentCategory` became `ItemCategory.Cosplay` (a click on Costume, or the Inventory's own Q / E) it hides the game's costume
+page, closes the Inventory with its own `Close()` (as Escape) on the next frame, and opens FMF's screen on the Wardrobe a few frames
+later, once the Inventory is gone (`FmfScreen.Open(tab)`). Config `UI.CostumeTabOpensFmf` (on) brings the game's page back.
+- Found: a prefix on `InventoryPanelCosplayView.Show` is never called by the tab (the page showed, no call). The Inventory opens on
+  its first tab again next time (it did not reopen on Costume, so no loop).
+
+**Evidence** (second copy): TAB -> Inventory -> Costume -> "costume tab: opened FMF's Wardrobe instead", the Inventory gone, FMF on
+the Wardrobe; Escape -> the TAB menu. Inventory -> Items -> E (Adult Toy) -> E -> redirected the same way. Control: after a plain
+Inventory + Escape, after FMF via its TAB entry + Escape, and after a redirect + Escape, the TAB menu's Inventory opened with one
+click each time (clicks sent sooner than ~60 frames after Escape were sometimes lost - in every case alike, the bridge's timing).
+0 FMF errors.

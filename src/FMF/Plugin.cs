@@ -41,6 +41,7 @@ namespace FMF
             CostumeRecords.Apply(harmony);
             Wardrobe.Apply(harmony);
             Ui.ScreenMessages.Apply(harmony);
+            Ui.CostumeTab.Apply(harmony, Config);
             ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowChest>();
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
@@ -90,6 +91,7 @@ namespace FMF
             try
             {
                 Ui.MenuEntry.Tick();
+                Ui.CostumeTab.Tick();
                 Ui.FmfScreen.Tick();
             }
             catch (Exception e) { Plugin.Fail("menu entry", e); }
