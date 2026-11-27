@@ -740,3 +740,25 @@ the Wardrobe; Escape -> the TAB menu. Inventory -> Items -> E (Adult Toy) -> E -
 Inventory + Escape, after FMF via its TAB entry + Escape, and after a redirect + Escape, the TAB menu's Inventory opened with one
 click each time (clicks sent sooner than ~60 frames after Escape were sometimes lost - in every case alike, the bridge's timing).
 0 FMF errors.
+
+## UI, step 8 - pictures for the game's own clothes (2026-11-27, L3 with gaps)
+
+**What** (`Ui/GamePartIcons.cs`, `Ui/Icons.cs`): the game has no pictures for its costume parts (its menu lists names), so the
+Wardrobe bakes them from her body: each part is `CosplayParent/<series>` -> `CosplayController.parts[index]`, an inactive object
+with skinned meshes on her bones. Every renderer that shows when the part is on (active within the part, enabled) is baked in her
+current pose (`SkinnedMeshRenderer.BakeMesh(mesh, true)` - the object need not be active) and placed in her space; `Icons` now draws
+a subject of several pieces (`IconPiece`: mesh, materials, place; baked meshes destroyed after), cached on disk like pack icons
+(`BepInEx/cache/FMF/icons/game_<series>_<index>.png`, never re-rendered: game parts don't change). 3-23 ms per icon.
+- **Found and fixed:** icons rendered in the same frame were drawn on top of each other - `Object.Destroy` waits for the end of the
+  frame, so the earlier subjects and their lights were still there (a ribbon's icon showed the scarf and necktie before it; the added
+  lights washed the clothes out). The camera, light and subject are now switched off before they are destroyed. This also affected
+  pack icons rendered in one frame.
+- `Mesh.CombineMeshes` is stripped from this IL2CPP build (hence the pieces).
+
+**Evidence** (second copy; the game icons deleted from the cache first): Neck: Bell Collar, Collar, Collar (Sex-use), Scarf, the
+chain Collar, Necklace, Neckties, Ribbons, Neck Scarf each as its own part (screenshot); Top: sweaters, jackets, raincoat, hoodie,
+shirts in their colours. 69 game icons cached after two categories. 0 FMF errors.
+
+**Gaps:** "Rubber Suit" (`RubberSuitDummy`, an empty object - the game draws it some other way) keeps the slot name; "Suit" (JumpSuit,
+a cut-out material its option code sets up) is nearly invisible; the general "Necktie" (under an object with its own Animator, next
+to a shirt mesh) came out empty. Dark parts are hard to see on the dark card. Icons show her current pose (taken when first drawn).

@@ -417,7 +417,7 @@ namespace FMF.Ui
 
         private static Texture2D IconFor(ItemDef item)
         {
-            if (item.Source == ItemSource.Game) return null; // game parts: icons rendered from their models come next
+            if (item.Source == ItemSource.Game) { var game = item; return Icons.Get(game.Id, null, () => GamePartIcons.Subject(game)); } // baked from her body's part
             foreach (var o in ClLegacy.Registered)
                 if (Logic.ItemId.Same(o.ItemId, item.Id)) return Icons.Get(o.ItemId, GlbDrawing.GlbPath(o), () => GlbDrawing.IconSubject(o, GlbDrawing.HerBones()));
             foreach (var p in PackLoader.Loaded)

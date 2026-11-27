@@ -14,6 +14,17 @@ namespace FMF.Ui
     /// a disabled camera with a transparent background, rendered with <c>Camera.Render</c> into a temporary RenderTexture and read
     /// back. Never throws: no icon on failure.
     /// </summary>
+    /// <summary>One mesh of an icon's subject: its materials (one per submesh) and its place in the subject's space. Meshes made
+    /// for the icon (<see cref="Owned"/>) are destroyed after rendering.</summary>
+    internal sealed class IconPiece
+    {
+        public Mesh Mesh;
+        public Il2CppReferenceArray<Material> Materials;
+        public Vector3 Position;
+        public Quaternion Rotation = Quaternion.identity;
+        public bool Owned;
+    }
+
     internal static class Icons
     {
         public const int Layer = 31;
@@ -24,7 +35,17 @@ namespace FMF.Ui
         public static string Folder => Path.Combine(Paths.CachePath, "FMF", "icons");
 
         /// <param name="build">makes the subject (mesh in its own space, front towards +Z) when no fresh cached icon exists</param>
-        public static Texture2D Get(string itemId, string sourceFile, Func<(Mesh Mesh, Material Material, Vector3 Focus, float Radius)> build)
+        public static Texture2D Get(string itemId, string sourceFile, Func<(Mesh Mesh, Material Material, Vector3 Focus, float Radius)> build) =>
+            Get(itemId, sourceFile, () =>
+            {
+                var (mesh, material, focus, radius) = build();
+                var pieces = new List<IconPiece>();
+                if (mesh != null) pieces.Add(new IconPiece { Mesh = mesh, Materials = new Il2CppReferenceArray<Material>(new[] { material }) });
+                return (pieces, focus, radius);
+            });
+
+        /// <param name="build">the subject as pieces (front towards +Z), the point to frame and how much around it must fit</param>
+        public static Texture2D Get(string itemId, string sourceFile, Func<(List<IconPiece> Pieces, Vector3 Focus, float Radius)> build)
         {
             if (_loaded.TryGetValue(itemId, out var known) && known != null) return known;
             string file = Path.Combine(Folder, Sanitize(itemId) + ".png");
@@ -41,9 +62,11 @@ namespace FMF.Ui
                     }
                 }
                 var watch = Stopwatch.StartNew();
-                var (mesh, material, focus, radius) = build();
-                if (mesh == null) return null;
-                var tex = Render(mesh, material, focus, radius);
+                var (pieces, focus, radius) = build();
+                if (pieces == null || pieces.Count == 0) return _loaded[itemId] = null;
+                Texture2D tex;
+                try { tex = Render(pieces, focus, radius); }
+                finally { foreach (var piece in pieces) if (piece.Owned && piece.Mesh != null) UnityEngine.Object.Destroy(piece.Mesh); }
                 Directory.CreateDirectory(Folder);
                 File.WriteAllBytes(file, ImageConversion.EncodeToPNG(tex));
                 watch.Stop();
@@ -60,13 +83,19 @@ namespace FMF.Ui
 
         /// <param name="focus">the point to frame, in the mesh's space</param>
         /// <param name="radius">how much around it must fit</param>
-        private static Texture2D Render(Mesh mesh, Material material, Vector3 focus, float radius)
+        private static Texture2D Render(List<IconPiece> pieces, Vector3 focus, float radius)
         {
             var subject = new GameObject("FMF icon subject") { layer = Layer };
             subject.transform.position = new Vector3(0f, -500f, 0f);
-            subject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = subject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            foreach (var piece in pieces)
+            {
+                var go = new GameObject("piece") { layer = Layer };
+                go.transform.SetParent(subject.transform, false);
+                go.transform.localPosition = piece.Position;
+                go.transform.localRotation = piece.Rotation;
+                go.AddComponent<MeshFilter>().sharedMesh = piece.Mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = piece.Materials;
+            }
             var center = subject.transform.position + focus;
             radius = Mathf.Max(radius, 0.01f);
 
@@ -110,6 +139,12 @@ namespace FMF.Ui
                 RenderTexture.active = previous;
                 cam.targetTexture = null;
                 RenderTexture.ReleaseTemporary(rt);
+                // Off at once: Destroy waits for the end of the frame, and the next icon of the same frame would be drawn with this
+                // subject and light still there (observed 2026-11-27: a ribbon's icon showed the scarf and necktie rendered before it,
+                // and the added lights washed the clothes out).
+                camObject.SetActive(false);
+                lightObject.SetActive(false);
+                subject.SetActive(false);
                 UnityEngine.Object.Destroy(camObject);
                 UnityEngine.Object.Destroy(lightObject);
                 UnityEngine.Object.Destroy(subject);
