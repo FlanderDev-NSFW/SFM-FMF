@@ -40,8 +40,7 @@ namespace FMF.Clothing
         public static GameObject Build(Transform bodyObject, ClOutfit outfit)
         {
             var total = Stopwatch.StartNew();
-            string glbPath = Path.GetFullPath(Path.Combine(outfit.FolderPath, outfit.Glb));
-            var model = Load(glbPath);
+            var model = Load(GlbPath(outfit));
             if (model.Error != null) return Fail(outfit, model.Error);
 
             var avatar = bodyObject.GetComponentInParent<PlayerAvatarObjectReferencer>();
@@ -130,6 +129,65 @@ namespace FMF.Clothing
                   .Append(" at neck ").Append(p.x.ToString("0.00")).Append(' ').Append(p.y.ToString("0.00")).Append(' ').Append(p.z.ToString("0.00")).Append("; ");
             }
             return sb.Length == 0 ? "nothing shown" : sb.ToString();
+        }
+
+        /// <summary>Her body renderer's bone names, or null outside a stage.</summary>
+        public static HashSet<string> HerBones()
+        {
+            var player = PlayerController.Instance;
+            var avatar = player == null || player.Pca == null ? null : player.Pca.Animator;
+            var body = avatar == null ? null : avatar.GetComponent<PlayerAvatarObjectReferencer>()?.bodyMeshRenderer;
+            if (body == null) return null;
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var b in body.bones) if (b != null) names.Add(b.name);
+            return names;
+        }
+
+        public static string GlbPath(ClOutfit outfit) => Path.GetFullPath(Path.Combine(outfit.FolderPath, outfit.Glb));
+
+        /// <summary>
+        /// The outfit in its own rest pose as a plain mesh (Unity axes, front towards +Z) with its material - for icons - and the
+        /// part to frame: the vertices whose heaviest joint is one of her bones (a collar, not its leash on proxy bones); all
+        /// vertices when none is or her skeleton is not known.
+        /// </summary>
+        public static (Mesh Mesh, Material Material, Vector3 Focus, float Radius) IconSubject(ClOutfit outfit, ICollection<string> herBones)
+        {
+            var model = Load(GlbPath(outfit));
+            if (model.Error != null) { Plugin.Logger.LogWarning("icon: " + outfit.ItemId + ": " + model.Error); return (null, null, Vector3.zero, 0f); }
+            var part = model.Part;
+            var posed = part.RestPosed();
+            int n = part.VertexCount;
+            var lo = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            var hi = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+            for (int pass = 0; pass < 2 && lo.x == float.MaxValue; pass++)
+                for (int v = 0; v < n; v++)
+                {
+                    int heaviest = 0;
+                    for (int k = 1; k < 4; k++) if (part.Weights[v * 4 + k] > part.Weights[v * 4 + heaviest]) heaviest = k;
+                    if (pass == 0 && (herBones == null || !herBones.Contains(part.JointNames[part.Joints[v * 4 + heaviest]]))) continue;
+                    var p = new Vector3(posed[v * 3], posed[v * 3 + 1], posed[v * 3 + 2]);
+                    lo = Vector3.Min(lo, p);
+                    hi = Vector3.Max(hi, p);
+                }
+            var focus = (lo + hi) * 0.5f;
+            float radius = Mathf.Max((hi - lo).magnitude * 0.5f, 0.01f);
+            var mesh = new Mesh { name = "FMF icon " + outfit.ItemId };
+            if (n > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            var vertices = new Il2CppStructArray<Vector3>(n);
+            for (int v = 0; v < n; v++) vertices[v] = new Vector3(posed[v * 3], posed[v * 3 + 1], posed[v * 3 + 2]);
+            mesh.vertices = vertices;
+            if (part.Uv0 != null)
+            {
+                var uv = new Il2CppStructArray<Vector2>(n);
+                for (int v = 0; v < n; v++) uv[v] = new Vector2(part.Uv0[v * 2], part.Uv0[v * 2 + 1]);
+                mesh.uv = uv;
+            }
+            var triangles = new Il2CppStructArray<int>(part.Triangles.Length);
+            for (int i = 0; i < part.Triangles.Length; i++) triangles[i] = part.Triangles[i];
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return (mesh, BuildMaterial(outfit, out _), focus, radius);
         }
 
         private static GameObject Fail(ClOutfit outfit, string why)

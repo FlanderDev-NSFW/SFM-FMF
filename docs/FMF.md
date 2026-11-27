@@ -359,3 +359,34 @@ without FMF; then time the start and the first equip against Cosplay Loader.
 - The TAB menu stays drawn behind the FMF screen (not clickable); the game's Inventory hides it. The FMF entry is the 9th row and
   sits over the HUD's key hints at the bottom left (dimmed behind the menu).
 
+## Spike 4 - a live 3D preview and item icons (2026-11-27, L3)
+
+**How** (`Ui/Preview.cs`, `Ui/Icons.cs`, shown in the FMF screen from spike 6):
+- **Preview:** a second camera that sees only her layers (6 Player, 7 PlayerFace) renders into a RenderTexture (2x the shown size,
+  4x MSAA) shown by a RawImage in the screen; it stands 4.2 m in front of her at chest height (fov 24) and turns around her with
+  "<" / ">" (45 degrees). It exists only while the screen is open. The game uses the built-in pipeline
+  (`GraphicsSettings.currentRenderPipeline` null), so a plain `Camera.targetTexture` is enough.
+- **Icons:** the item in its own rest pose (`SkinnedPart.RestPosed`) as a plain mesh with its material, on layer 31 (unnamed, not in
+  the main camera's mask 205520855) 500 m below the map, lit by its own directional light limited to layer 31, rendered once by a
+  disabled camera (`Camera.Render`, transparent background) into a temporary RenderTexture, read back, saved as PNG in
+  `BepInEx/cache/FMF/icons/<id>.png`; reused while the file is newer than the item's GLB. It frames the part she wears: the
+  vertices whose heaviest joint is one of her bones (the collar, not its 1.7 m leash on proxy bones).
+
+**Evidence** (second game copy, slot 0):
+- TAB -> FMF: the screen shows her live (front; after ">" twice turned 90 degrees) and the two pack outfits' icons with their names
+  (screenshots). "screen: open (preview camera on her layers, 2 icons)".
+- Icons: "rendered in 88-94 ms" (ChainCollar, the first: includes reading the GLB) and 24-30 ms (PetCollar). Framed on the whole
+  outfit first, the collars were dots (the leash's bounds); framed on her bones' part they fill the icon. Without their own light
+  they were nearly black (no scene light reaches y -500).
+- Cache: after a restart "ChainCollar from the cache"; PetCollar, whose GLB was touched (newer), rendered again.
+- Not disturbing the game: while the screen is open the main camera keeps its mask (205520855) and no target texture; the preview
+  camera exists only while the screen is open (1 -> 0 after Escape); frame time 16.7-16.8 ms (the game's 60 fps cap) with the
+  preview, with the TAB menu alone and with no menu - no measurable cost; 0 exceptions in 120 frames with the screen open.
+
+**Found / not done:**
+- The preview shows what is on her layers: mod items drawn on Default (ShockCollar's collar at the scene root, layer 0) are missing
+  from it. FMF's own items are on her layer (their body objects take the series holder's layer).
+- The preview renders the real her (her current pose and clothes); "try before you confirm" needs a clone or a temporary change -
+  for the UI work.
+- No post-processing on the preview camera (the main camera's look is not copied); the box is the game's small dialog.
+

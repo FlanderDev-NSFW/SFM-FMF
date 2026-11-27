@@ -23,6 +23,8 @@ namespace FMF.Clothing
         private static List<ClOutfit> _outfits;
         private static readonly List<string> _notes = new List<string>();
         private static bool _registered;
+        /// <summary>The pack outfits FMF added as clothing.</summary>
+        public static readonly List<ClOutfit> Registered = new List<ClOutfit>();
         public static string LastMigration = "-", Packs = "-"; // diagnostics
 
         public static bool Installed => IL2CPPChainloader.Instance.Plugins.ContainsKey(Guid);
@@ -85,6 +87,7 @@ namespace FMF.Clothing
                         DokidokiBonus = o.DokidokiBonus,
                         Build = bodyObject => GlbDrawing.Build(bodyObject, outfit),
                     });
+                    Registered.Add(outfit);
                 }
                 catch (InvalidOperationException e) { Plugin.Logger.LogWarning("cosplay packs: " + o.ItemId + " not added (" + e.Message + ")"); }
             }
