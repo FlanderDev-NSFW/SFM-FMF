@@ -580,3 +580,18 @@ Bar, Yoke; the game's own state read through the bridge):
 **Not checked:** the right mouse button itself (no bridge right-click; same `PutOn` as Enter); a mission-locked restraint's card
 (text built from `Missions.Note`, not seen with a running mission); a placeable's `InUse` wearable; many worn items (more than 8
 overflow the "On her" area).
+
+## UI wording (2026-11-27, the user: "On her", "can go on", "put on" are not good descriptions)
+
+One vocabulary for both tabs, the game's own verb: **Equip / Unequip / Equipped**.
+- Restraints: sections "Equipped" and "Available" ("Restraints she can wear · placeable ones are on the Placed tab"); cards "binds
+  legs" / "binds nothing", icon text the body parts or "no binding"; card notes "Ready to equip", "Equipped", "Blocked: the
+  Spreader Bar binds her legs"; states "Unlocked", "Locked · Handcuff Key opens it", "Locked by a mission · 1:23 left"; buttons
+  "Equip (right click)" / "Equipped", "Lock (P)" / "Unlock with key (P)"; the blocking switch is "Restraint rules: On (V)".
+- Wardrobe: category "Equipped" (was "Worn now"), badges "Equipped" / "Preview" / "Preview: off", buttons "Equip" / "Unequip",
+  "Not owned: buy it in the PC Online Shop for 120 RP (rank 2)", Enter: "Equipped the preview. Skipped (not owned): ...",
+  "Skipped (she must stand near her coat): ..."; the status text wraps to two lines.
+- Hint bars: "equip / unequip", "Esc close (discards the preview)", "change setting", "pick setting", "restraint rules on / off".
+- Checked on the second copy (screenshots of both tabs after equipping, locking, a refused item and an Enter with a skipped shirt).
+- Left as they are: the hub's own messages shown in the game's banner ("Can't use the Arm & Leg Binders: the Spreader Bar holds her
+  legs.") - they are RestraintHub's texts, also used outside FMF.

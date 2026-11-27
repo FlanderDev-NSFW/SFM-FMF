@@ -33,7 +33,7 @@ namespace FMF.Ui
         private TextMeshProUGUI _title, _count, _name, _slot, _source, _effect, _covers, _owned, _changes, _status, _wearLabel, _modeSlot, _modeSet;
         private Preview _preview;
         private bool _bySet;
-        private string _category = "Worn now", _selected;
+        private string _category = "Equipped", _selected;
         private List<string> _baseline = new List<string>();
         private TryOn _try;
         private HashSet<int> _ownedAtOpen = new HashSet<int>(); // what the game counted as owned when the screen opened
@@ -113,12 +113,13 @@ namespace FMF.Ui
             UiKit.Place(_owned.rectTransform, 20, 144, 500, 26);
             _changes = UiKit.Label(detail, "Changes", "", 16, UiKit.Muted, TextAlignmentOptions.TopLeft);
             UiKit.Place(_changes.rectTransform, 20, 176, 500, 74);
-            _status = UiKit.Label(detail, "Status", "", 16, UiKit.Warn);
-            UiKit.Place(_status.rectTransform, 20, 252, 500, 40);
+            _status = UiKit.Label(detail, "Status", "", 16, UiKit.Warn, TextAlignmentOptions.TopLeft);
+            UiKit.Place(_status.rectTransform, 20, 250, 500, 48);
+            _status.enableWordWrapping = true;
             var preview = UiKit.TextButton(detail, "Preview", "Preview  (left click)", 18, UiKit.KeyBack, UiKit.Text, () => { if (_selected != null) Toggle(_selected); }, out _);
             UiKit.Place(preview.GetComponent<RectTransform>(), 20, 306, 240, 54);
             UiKit.Frame(preview.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);
-            var wear = UiKit.TextButton(detail, "Wear", "Wear  (right click)", 18, UiKit.Worn, new Color(0.09f, 0.07f, 0.04f, 1f), () => { if (_selected != null) Commit(_selected); }, out _wearLabel);
+            var wear = UiKit.TextButton(detail, "Equip", "Equip  (right click)", 18, UiKit.Worn, new Color(0.09f, 0.07f, 0.04f, 1f), () => { if (_selected != null) Commit(_selected); }, out _wearLabel);
             UiKit.Place(wear.GetComponent<RectTransform>(), 276, 306, 244, 54);
 
             Refresh();
@@ -127,21 +128,21 @@ namespace FMF.Ui
         private void SetMode(bool bySet)
         {
             _bySet = bySet;
-            _category = bySet ? Reg.Sets(ItemKind.Clothing).Select(kv => kv.Key).FirstOrDefault() ?? "" : "Worn now";
+            _category = bySet ? Reg.Sets(ItemKind.Clothing).Select(kv => kv.Key).FirstOrDefault() ?? "" : "Equipped";
             Refresh();
         }
 
         private List<string> Categories()
         {
             if (_bySet) return Reg.Sets(ItemKind.Clothing).Select(kv => kv.Key).ToList();
-            var list = new List<string> { "Worn now" };
+            var list = new List<string> { "Equipped" };
             list.AddRange(Slots.Order.Select(Slots.Name));
             return list;
         }
 
         private List<ItemDef> ItemsOf(string category)
         {
-            if (!_bySet && category == "Worn now")
+            if (!_bySet && category == "Equipped")
             {
                 var result = _try.Result();
                 return Reg.Query(ItemKind.Clothing).Where(i => result.Exists(r => Logic.ItemId.Same(r, i.Id))).ToList();
@@ -180,7 +181,7 @@ namespace FMF.Ui
             bool wearing = _baseline.Exists(b => Logic.ItemId.Same(b, id));
             if (!wearing && !Owned(item))
             {
-                Say(Unowned(item));
+                Say(item.Name + ": " + Unowned(item));
                 Refresh();
                 return;
             }
@@ -198,7 +199,7 @@ namespace FMF.Ui
             _try = new TryOn(Reg, _baseline);
             foreach (string c in rest) _try.Toggle(c);
             Apply();
-            Say((wearing ? "Took off " : "Wearing ") + item.Name);
+            Say((wearing ? "Unequipped: " : "Equipped: ") + item.Name);
             Refresh();
         }
 
@@ -208,7 +209,6 @@ namespace FMF.Ui
             if (_try.IsEmpty) { if (_selected != null) Commit(_selected); return; }
             var skipped = new List<string>();
             var farFromCoat = new List<string>();
-            string coatText = null;
             var result = new List<string>();
             foreach (string id in _try.Result())
             {
@@ -216,16 +216,16 @@ namespace FMF.Ui
                 var item = Reg.Get(id);
                 if (!before && !Owned(item)) { skipped.Add(item?.Name ?? id); continue; }
                 string coat = before ? null : Clothes.CoatRefusal(item);
-                if (coat != null) { coatText = coat; farFromCoat.Add(item.Name); continue; }
+                if (coat != null) { farFromCoat.Add(item.Name); continue; }
                 result.Add(id);
             }
             _baseline = result;
             _try = new TryOn(Reg, _baseline);
             Apply();
             var notes = new List<string>();
-            if (skipped.Count > 0) notes.Add("not owned, left out: " + string.Join(", ", skipped));
-            if (farFromCoat.Count > 0) notes.Add(coatText + " Left out: " + string.Join(", ", farFromCoat));
-            Say(notes.Count == 0 ? "Wearing the changes" : "Wearing the changes - " + string.Join(" - ", notes));
+            if (skipped.Count > 0) notes.Add("Skipped (not owned): " + string.Join(", ", skipped));
+            if (farFromCoat.Count > 0) notes.Add("Skipped (she must stand near her coat): " + string.Join(", ", farFromCoat));
+            Say(notes.Count == 0 ? "Equipped the preview." : "Equipped the preview. " + string.Join(". ", notes) + ".");
             Refresh();
         }
 
@@ -246,7 +246,7 @@ namespace FMF.Ui
                 if (why != null) Say(item.Name + ": " + why);
                 if (!on && !Owned(item)) Clothes.Forget(item); // a preview of an unowned part leaves no key behind
             }
-            Status = "worn " + _baseline.Count + ", previews " + _try.Clicked.Count;
+            Status = "equipped " + _baseline.Count + ", previews " + _try.Clicked.Count;
         }
 
         /// <summary>Closing: put back what she wears for good (the previews go).</summary>
@@ -263,7 +263,7 @@ namespace FMF.Ui
         }
 
         private static string Unowned(ItemDef item) =>
-            item.Name + " is not yours yet" + (item.Price > 0 ? ": " + item.Price + " RP in the PC Online Shop" + (item.Rank > 0 ? " (rank " + item.Rank + ")" : "") : "");
+            "Not owned" + (item.Price > 0 ? ": buy it in the PC Online Shop for " + item.Price + " RP" + (item.Rank > 0 ? " (rank " + item.Rank + ")" : "") : "");
 
         private void Say(string text)
         {
@@ -356,7 +356,7 @@ namespace FMF.Ui
                 var glyph = UiKit.Label(iconBox, "Glyph", Slots.Name(item.Slot).ToUpperInvariant(), 15, UiKit.Muted, TextAlignmentOptions.Center);
                 UiKit.Stretch(glyph.rectTransform, 4, 0, 4, 0);
             }
-            string badge = trying ? (result.Exists(r => Logic.ItemId.Same(r, id)) ? "Trying" : "Trying off") : worn ? "Worn" : !owned ? (item.Price > 0 ? item.Price + " RP" : "Not owned") : null;
+            string badge = trying ? (result.Exists(r => Logic.ItemId.Same(r, id)) ? "Preview" : "Preview: off") : worn ? "Equipped" : !owned ? (item.Price > 0 ? item.Price + " RP" : "Not owned") : null;
             if (badge != null)
             {
                 var tag = UiKit.Place(UiKit.Rect(iconBox, "Badge"), 154 - 8 - (14 + badge.Length * 8.5f), 6, 14 + badge.Length * 8.5f, 24);
@@ -378,7 +378,7 @@ namespace FMF.Ui
             {
                 _name.text = "Nothing selected";
                 _slot.text = _source.text = _effect.text = _covers.text = _owned.text = "";
-                _wearLabel.text = "Wear  (right click)";
+                _wearLabel.text = "Equip  (right click)";
             }
             else
             {
@@ -386,14 +386,14 @@ namespace FMF.Ui
                 _name.text = item.Name;
                 _slot.text = Slots.Name(item.Slot);
                 _source.text = SourceText(item) + (string.IsNullOrEmpty(item.Set) ? "" : " · " + item.Set);
-                _effect.text = "Equipment effect: " + (item.StrangeBonus != 0 ? "Detection Risk +" + item.StrangeBonus + "%" : "none");
+                _effect.text = "Effect: " + (item.StrangeBonus != 0 ? "Detection Risk +" + item.StrangeBonus + "%" : "none");
                 _covers.text = "Covers: " + Logic.Coverage.Describe(item.Covers);
                 _owned.text = worn || Owned(item) ? "Owned" : Unowned(item);
                 _owned.color = worn || Owned(item) ? UiKit.Text : UiKit.Warn;
-                _wearLabel.text = worn ? "Take off  (right click)" : "Wear  (right click)";
+                _wearLabel.text = worn ? "Unequip  (right click)" : "Equip  (right click)";
             }
             var changes = _try.Changes();
-            _changes.text = changes.Count == 0 ? "" : "Trying: " + string.Join(", ", changes.Select(c => (c.On ? "+ " : "- ") + (Reg.Get(c.Id)?.Name ?? c.Id))) + "   (Enter: wear all, Esc: undo)";
+            _changes.text = changes.Count == 0 ? "" : "Preview: " + string.Join(", ", changes.Select(c => (c.On ? "+ " : "- ") + (Reg.Get(c.Id)?.Name ?? c.Id))) + "   (Enter: equip all, Esc: discard)";
         }
 
         private static string SourceText(ItemDef item) =>

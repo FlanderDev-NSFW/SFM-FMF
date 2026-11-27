@@ -26,8 +26,8 @@ namespace FMF.Ui
         private static TextMeshProUGUI _hints;
         private static readonly string[] TabHints =
         {
-            "Q / E tab      Z / X category      Left click · Space  preview      Right click · Enter  wear / take off      Esc  back (undoes previews)",
-            "Q / E tab      Left click  select      Right click · Enter  put on      P  lock / unlock      ← →  setting (↑ ↓ which)      V  blocking on / off      Esc  back",
+            "Q / E  tab      Z / X  category      Left click · Space  preview      Right click · Enter  equip / unequip      Esc  close (discards the preview)",
+            "Q / E  tab      Left click  select      Right click · Enter  equip      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
         };
         private static int _tab; // remembered: the screen opens on the last tab
         private static Transform _hiddenMenu; // the TAB menu, scaled to zero while FMF covers it (the game draws it above its child
@@ -115,7 +115,7 @@ namespace FMF.Ui
                 _tabLabels[i].color = i == TabNames.Length - 1 && i != _tab ? UiKit.Muted : UiKit.Text;
             }
             UiKit.Clear(_body);
-            _hints.text = _tab < TabHints.Length ? TabHints[_tab] : "Q / E tab      Esc  back";
+            _hints.text = _tab < TabHints.Length ? TabHints[_tab] : "Q / E  tab      Esc  close";
             if (_tab == 0)
             {
                 _wardrobe = new WardrobeTab();
