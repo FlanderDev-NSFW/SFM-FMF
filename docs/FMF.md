@@ -625,3 +625,36 @@ one's details with one action button (Place here / Pick up; right click / Enter)
 
 **Not checked:** objects placed on another map in "Other maps" (counted from the hub's store; all were 0); `MaxPerMap` > 1; the
 right mouse button itself.
+
+## UI, step 4 - the Settings tab (2026-11-27, L3 with gaps)
+
+**What** (`Ui/SettingsTab.cs`, the "Settings" mockup; it takes over the phone app's Config): every installed mod's BepInEx
+settings. The rail groups them "FMF" (FMF's own, and RestraintHub's as "Restraint keys & rules"), "Restraint mods" (the mods that
+registered an item with the hub, found by their callbacks' assembly as the phone app did) and "Other mods", each with "n changed"
+(values that differ from the default). The page lists the mod's settings by section: the key (" *" when its description says it
+applies later), the description, and a control for the type:
+- true / false: an On / Off button; an enum or a list of allowed texts: `<` value `>`; a number with a range: `-` value `+`
+  (`Logic/SettingSteps`, tested: whole numbers by 1, decimals by a round 1/40 of the range, snapped and clamped);
+- a key list (text in a "Keys" section): the button, then **press a key** - the key's Input System name (a letter is its
+  character, as the hub's key specs read it); Backspace cancels; while it waits, Q / E and the panel key leave the key to it
+  (`SettingsTab.KeysTaken`, also for the frame it was taken in, whatever order the scripts run in);
+- everything else (free text, numbers without a range, other types): shown, "edit in the .cfg file";
+- "Default" on a changed row. Values go through `ConfigEntryBase.BoxedValue` (BepInEx clamps, saves the file, raises
+  SettingChanged - mods that read the entry when used see it at once).
+- Page Up / Page Down / Home / End scroll the list (long pages; the bridge has no mouse wheel).
+- Not yet: search, a text field for free text, multi-key specs through capture (a capture sets one key; "+, =, NumpadPlus" stays
+  as typed in the file).
+
+**Evidence** (second copy; the config folder backed up first and put back after):
+- The rail: FMF, Restraint keys & rules; 9 restraint mods (Harness 1 changed, ShockCollar 4 changed ...); BreastPhysics,
+  NipplePiercings (2 changed), SfmBridge (screenshots). FMF's page: Items.EverythingAvailable Off.
+- Restraint keys & rules: BlockEachOther On -> Off: the .cfg says false and `RestraintHub.Plugin.BlockEachOther.Value` is false;
+  Default -> true again. Arousal.Scale - - -> 0.95, 0.9 (file and live value), Default -> 1. Debug.Disable (an int without a range)
+  shown read-only.
+- Keys.OpenPanel: the button -> "capturing OpenPanel"; K -> the file says K, and K then closed and opened the screen (U no longer
+  did); capture U -> U, the screen stayed open; capture Q -> Q, no tab switch; Backspace -> cancelled, unchanged.
+- Seen once, not reproduced in three tries: the game's Inventory panel open over FMF after a capture / cancel sequence (the game
+  opens it with I; I was not pressed). 0 FMF errors; the warnings are the test pack's and the migration's known ones.
+
+**Not checked:** enum and list settings (none in these mods' configs on the second copy), a mod whose config has no "Keys" section
+but key texts, the right mouse button.

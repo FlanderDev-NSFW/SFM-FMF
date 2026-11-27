@@ -112,6 +112,14 @@ namespace FMF.Tests
             Check(FMF.Logic.MapNames.Display("Apart") == "Apartment" && FMF.Logic.MapNames.Display("StationFront") == "Station Front"
                   && FMF.Logic.MapNames.Display("Park") == "Park" && FMF.Logic.MapNames.Display("TokyoStreet") == "Tokyo Street" && FMF.Logic.MapNames.Display(null) == "-",
                 "map names: the table, split at capitals otherwise");
+
+            // Settings tab steps
+            Check(FMF.Logic.SettingSteps.Step(0, 1, false) == 0.025 && FMF.Logic.SettingSteps.Step(0, 10, false) == 0.25 && FMF.Logic.SettingSteps.Step(1, 10, true) == 1
+                  && FMF.Logic.SettingSteps.Step(0, 1000, true) == 20, "steps: 1/40 of a decimal range, 1 (or 1/50 of a wide range) for whole numbers, round");
+            Check(FMF.Logic.SettingSteps.Next(3, 1, 10, true, 1) == 4 && FMF.Logic.SettingSteps.Next(10, 1, 10, true, 1) == 10 && FMF.Logic.SettingSteps.Next(1, 1, 10, true, -1) == 1,
+                "whole numbers move by 1 and stop at the ends");
+            Check(FMF.Logic.SettingSteps.Next(0.5, 0, 1, false, 1) == 0.525 && FMF.Logic.SettingSteps.Next(0.51, 0, 1, false, 1) == 0.525 && FMF.Logic.SettingSteps.Next(0.51, 0, 1, false, -1) == 0.5,
+                "decimals snap to the grid, then step");
         }
 
         private static string FindUp(string relative)
