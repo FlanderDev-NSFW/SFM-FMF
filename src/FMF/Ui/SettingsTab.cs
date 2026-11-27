@@ -21,7 +21,7 @@ namespace FMF.Ui
     /// BepInEx settings, grouped FMF (FMF's own, the restraint keys &amp; rules) / restraint mods / other mods, each with a control
     /// for its type - on / off, a choice (&lt; &gt;), a number range (- / +, <see cref="SettingSteps"/>), a key ("press a key"), Default.
     /// Values go straight into the config entry (BepInEx clamps, saves the file and tells the mod). Free text and numbers without
-    /// a range are shown, edited in the .cfg file. Not yet: search.
+    /// a range: a text field, read as BepInEx reads the file. The search field finds settings in every mod.
     /// </summary>
     internal sealed class SettingsTab
     {
@@ -33,6 +33,9 @@ namespace FMF.Ui
         private TextMeshProUGUI _title, _file, _status;
         private List<Mod> _mods = new List<Mod>();
         private static string _selected; // remembered while the game runs
+        private static string _search = "";
+        private Mod _capturingMod;
+        private TMP_InputField _searchField;
         private ConfigEntryBase _capturing; // waiting for a key
         public string Status = "-";
 
@@ -48,7 +51,9 @@ namespace FMF.Ui
         public void Build(RectTransform body)
         {
             _mods = FindMods();
-            var railArea = UiKit.Place(UiKit.Rect(body, "RailArea"), 0, 16, RailW, 860);
+            _searchField = UiKit.TextField(body, "Search", _search, "Search all settings", 16, v => { _search = v.Trim(); _rowScroll.verticalNormalizedPosition = 1f; Redraw(); }, null);
+            UiKit.Place(_searchField.GetComponent<RectTransform>(), 16, 16, RailW - 32, 42);
+            var railArea = UiKit.Place(UiKit.Rect(body, "RailArea"), 0, 66, RailW, 810);
             _rail = UiKit.ScrollArea(railArea, out _);
             var railLayout = _rail.gameObject.AddComponent<VerticalLayoutGroup>();
             railLayout.childControlHeight = false;
@@ -158,9 +163,10 @@ namespace FMF.Ui
             Set(mod, e, Convert.ChangeType(next, e.SettingType, CultureInfo.InvariantCulture));
         }
 
-        private void StartCapture(ConfigEntryBase e)
+        private void StartCapture(Mod mod, ConfigEntryBase e)
         {
             _capturing = e;
+            _capturingMod = mod;
             Capturing = true;
             Say("Press the key for " + e.Definition.Key + " (Backspace cancels; Esc closes the menu).");
             Redraw();
@@ -189,7 +195,7 @@ namespace FMF.Ui
             if (_capturing == null)
             {
                 // Page Up / Page Down (and Home / End) scroll the settings: long lists, and the bridge has no mouse wheel.
-                if (_rowScroll != null)
+                if (_rowScroll != null && !UiKit.Typing)
                 {
                     float page = _rows.rect.height > 780f ? 700f / (_rows.rect.height - 780f) : 1f;
                     if (kb.pageDownKey.wasPressedThisFrame) _rowScroll.verticalNormalizedPosition = Mathf.Clamp01(_rowScroll.verticalNormalizedPosition - page);
@@ -209,7 +215,7 @@ namespace FMF.Ui
             }
             if (pressed == null) return;
             var e = _capturing;
-            var mod = _mods.FirstOrDefault(m => m.Name == _selected);
+            var mod = _capturingMod;
             StopCapture();
             _capturedFrame = Time.frameCount;
             if (mod != null) Set(mod, e, pressed.keyCode.ToString()); // a letter is its character, others an Input System key name
@@ -235,8 +241,8 @@ namespace FMF.Ui
                     head.margin = new Vector4(22, 8, 0, 0);
                 }
                 var mod = m;
-                bool on = m.Name == _selected;
-                var b = UiKit.Button(_rail, "Mod " + m.Name, on ? UiKit.Select : new Color(0, 0, 0, 0), () => { StopCapture(); _selected = mod.Name; _rowScroll.verticalNormalizedPosition = 1f; Say(""); Redraw(); });
+                bool on = m.Name == _selected && _search.Length == 0;
+                var b = UiKit.Button(_rail, "Mod " + m.Name, on ? UiKit.Select : new Color(0, 0, 0, 0), () => { StopCapture(); _selected = mod.Name; _search = ""; _searchField?.SetTextWithoutNotify(""); _rowScroll.verticalNormalizedPosition = 1f; Say(""); Redraw(); });
                 b.GetComponent<RectTransform>().sizeDelta = new Vector2(RailW, 38);
                 var label = UiKit.Label(b.transform, "Name", m.Name, 17, UiKit.Text);
                 UiKit.Stretch(label.rectTransform, 22, 0, 90, 0);
@@ -246,6 +252,7 @@ namespace FMF.Ui
             }
 
             UiKit.Clear(_rows);
+            if (_search.Length > 0) { DrawSearch(); return; }
             var sel = _mods.FirstOrDefault(m => m.Name == _selected);
             if (sel == null)
             {
@@ -271,6 +278,55 @@ namespace FMF.Ui
                 catch (Exception ex) { Plugin.Fail("settings row " + e.Definition, ex); }
             }
             Status = sel.Name + ": " + n + " settings" + (_capturing != null ? ", capturing " + _capturing.Definition.Key : "");
+        }
+
+        /// <summary>Every mod's settings whose mod, section, key or description has all the search's words, grouped by mod.</summary>
+        private void DrawSearch()
+        {
+            var words = _search.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            bool Match(Mod m, ConfigEntryBase e)
+            {
+                string hay = m.Name + " " + e.Definition.Section + " " + e.Definition.Key + " " + (e.Description?.Description ?? "");
+                return words.All(w => hay.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+            int n = 0;
+            foreach (var m in _mods)
+            {
+                var hits = Entries(m.Config).Where(e => Match(m, e)).ToList();
+                if (hits.Count == 0) continue;
+                var head = UiKit.Label(_rows, "Mod " + m.Name, m.Name.ToUpperInvariant(), 15, UiKit.Muted);
+                head.rectTransform.sizeDelta = new Vector2(RowW, 34);
+                head.alignment = TextAlignmentOptions.BottomLeft;
+                foreach (var e in hits)
+                {
+                    try { Row(m, e); n++; }
+                    catch (Exception ex) { Plugin.Fail("settings row " + e.Definition, ex); }
+                }
+            }
+            _title.text = "Search: " + _search;
+            _file.text = n == 0 ? "no setting matches" : n + (n == 1 ? " setting" : " settings") + " · saved at once · * may need a restart";
+            Status = "search '" + _search + "': " + n + " settings";
+        }
+
+        /// <summary>A free-text setting's field: BepInEx reads the text as it reads the file (a number, a key list ...).</summary>
+        private void SetText(Mod mod, ConfigEntryBase e, string text)
+        {
+            if (text == e.GetSerializedValue()) return;
+            try
+            {
+                string before = e.GetSerializedValue();
+                e.SetSerializedValue(text);
+                if (e.GetSerializedValue() == before) // BepInEx keeps the old value when it can't read the text (it only logs)
+                {
+                    Say(e.Definition.Key + ": \"" + text + "\" is not a value it takes - still " + before + ".");
+                    Redraw();
+                    return;
+                }
+                Plugin.Logger.LogInfo("[SFM-ACCEPT] settings: " + mod.Name + " " + e.Definition.Section + "." + e.Definition.Key + " = " + e.GetSerializedValue());
+                Say(e.Definition.Key + ": " + e.GetSerializedValue() + (e.GetSerializedValue() != text.Trim() ? " (read as)" : "") + (ConfigNotes.AppliesLater(e.Description?.Description) ? " (may need a restart)" : ""));
+            }
+            catch (Exception ex) { Say(e.Definition.Key + ": \"" + text + "\" is not a value it takes (" + ex.Message + ")."); }
+            Redraw();
         }
 
         private void Row(Mod mod, ConfigEntryBase e)
@@ -310,15 +366,14 @@ namespace FMF.Ui
             else if (IsKey(e))
             {
                 bool capturing = ReferenceEquals(_capturing, e);
-                var b = UiKit.TextButton(row, "Key", capturing ? "Press a key..." : e.GetSerializedValue(), 17, capturing ? UiKit.Select : UiKit.KeyBack, UiKit.Text, () => StartCapture(e), out _);
+                var b = UiKit.TextButton(row, "Key", capturing ? "Press a key..." : e.GetSerializedValue(), 17, capturing ? UiKit.Select : UiKit.KeyBack, UiKit.Text, () => StartCapture(mod, e), out _);
                 UiKit.Place(b.GetComponent<RectTransform>(), cx, 24, 340, 44);
                 UiKit.Frame(b.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);
             }
             else
             {
-                Value(row, Shown(e), cx, 290);
-                var note = UiKit.Label(row, "Note", "edit in the .cfg file", 12, UiKit.Muted, TextAlignmentOptions.Center);
-                UiKit.Place(note.rectTransform, cx, 68, 290, 20);
+                var field = UiKit.TextField(row, "Text", e.GetSerializedValue(), "", 16, null, v => SetText(mod, e, v));
+                UiKit.Place(field.GetComponent<RectTransform>(), cx, 24, 340, 44);
             }
             if (changed)
             {

@@ -698,3 +698,30 @@ saving (`Preview.Snapshot`). Locks are never saved.
 
 **Not checked:** a missing / unowned item in an outfit (shown by code path, no such outfit tried), the coat refusal through an
 outfit, "Put the restraints on too" off, the right mouse button, many outfits (the grid scrolls).
+
+## UI, step 6 - text fields: search, rename, free-text settings (2026-11-27, L3)
+
+**What:** `UiKit.TextField` (TextMeshPro's input field, styled like the screen; changed on every edit, done when editing ends) and
+`UiKit.KeysTaken` / `Typing`: while a field has the focus, and for 10 frames after, FMF's one-key shortcuts stand down (Q / E,
+Space, Enter, Delete, F2, P, V, Z / X, arrows, Page Up / Down, the panel key U) - typing "q" must not switch the tab.
+- **Wardrobe search** ("Search all clothing", above the grid): every word in the name or the set, across all clothing ("Search
+  results"); the rail's counts stay the categories'; a category click or Z / X ends the search. Remembered while the game runs.
+- **Settings search** ("Search all settings", above the rail): every word in the mod's name, the section, the key or the
+  description, across all mods, grouped by mod; a mod click ends it.
+- **Free-text settings** (text, numbers without a range, other types): a field, read as BepInEx reads the file
+  (`SetSerializedValue`); when BepInEx can't read the text it keeps the old value and only logs, so the tab says "\"x\" is not a
+  value it takes - still 0".
+- **Outfit rename:** the outfit's name in the details is a field (F2 jumps into it); when editing ends the outfit gets the title and
+  its files the matching name ("An outfit named ... exists already" otherwise).
+
+**Evidence** (second copy; config folder backed up and put back):
+- Settings: clicked the search, typed "scale" -> "search 'scale': 11 settings"; then "queue" typed into the field - Q, U, E did
+  not switch the tab or close the screen (screenshot). "keys disable" -> 1 setting, Debug.Disable's field: 2 + Enter -> the file
+  and `RestraintHub.Plugin.DebugDisable.Value` 2; "x" -> refused with the message, still 2; 0 -> back.
+- Wardrobe: "collar" -> the Chain Collar, Bell Collar, Collars, Pet Collar from all sets and packs.
+- Outfits: saved, F2, "night walk" + Enter -> "renamed 'Outfit 1' to 'night walk'", files `night walk.json` / `.png`; the Enter did
+  not wear the outfit (it did with a 1-frame guard: fixed with 10 frames). Deleted after.
+- Learned: Escape closes the whole screen even inside a field (the game's panel); the bridge drops letters in fast bursts (use
+  `--gap 150`). 0 FMF errors.
+
+**Not checked:** a real keyboard (L4: typing speed, Shift, non-Latin layouts), a duplicate outfit name.

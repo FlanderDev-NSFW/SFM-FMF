@@ -34,6 +34,8 @@ namespace FMF.Ui
         private Preview _preview;
         private bool _bySet;
         private string _category = "Equipped", _selected;
+        private static string _search = ""; // remembered while the game runs
+        private TMPro.TMP_InputField _searchField;
         private List<string> _baseline = new List<string>();
         private TryOn _try;
         private HashSet<int> _ownedAtOpen = new HashSet<int>(); // what the game counted as owned when the screen opened
@@ -72,9 +74,11 @@ namespace FMF.Ui
 
             // Middle: the category's title and the grid.
             _title = UiKit.Label(body, "Title", "", 30, UiKit.Text);
-            UiKit.Place(_title.rectTransform, GridX + 26, 18, 600, 44);
+            UiKit.Place(_title.rectTransform, GridX + 26, 18, 400, 44);
+            _searchField = UiKit.TextField(body, "Search", _search, "Search all clothing", 17, v => { _search = v.Trim(); _scroll.verticalNormalizedPosition = 1f; Refresh(); }, null);
+            UiKit.Place(_searchField.GetComponent<RectTransform>(), GridX + 430, 20, 360, 42);
             _count = UiKit.Label(body, "Count", "", 18, UiKit.Muted, TextAlignmentOptions.MidlineRight);
-            UiKit.Place(_count.rectTransform, GridX + GridW - 226, 18, 200, 44);
+            UiKit.Place(_count.rectTransform, GridX + GridW - 166, 18, 140, 44);
             var area = UiKit.Place(UiKit.Rect(body, "GridArea"), GridX + 20, 74, GridW - 40, 800);
             _grid = UiKit.ScrollArea(area, out _scroll);
             var grid = _grid.gameObject.AddComponent<GridLayoutGroup>();
@@ -140,6 +144,9 @@ namespace FMF.Ui
             return list;
         }
 
+        /// <summary>The grid's items: the search's results while there is a search, else the category's.</summary>
+        private List<ItemDef> Shown() => _search.Length > 0 ? Reg.Query(ItemKind.Clothing, text: _search) : ItemsOf(_category); // every word in the name or the set
+
         private List<ItemDef> ItemsOf(string category)
         {
             if (!_bySet && category == "Equipped")
@@ -151,8 +158,17 @@ namespace FMF.Ui
             return Slots.TryParse(category, out var slot) ? Reg.Query(ItemKind.Clothing, slot) : new List<ItemDef>();
         }
 
+        /// <summary>A category chosen: the search ends (the field emptied).</summary>
+        private void ClearSearch()
+        {
+            if (_search.Length == 0) return;
+            _search = "";
+            if (_searchField != null) _searchField.SetTextWithoutNotify("");
+        }
+
         private void Step(int by)
         {
+            ClearSearch();
             var cats = Categories();
             if (cats.Count == 0) return;
             int i = Math.Max(0, cats.IndexOf(_category));
@@ -277,7 +293,7 @@ namespace FMF.Ui
         {
             _preview?.Tick();
             var kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && !UiKit.KeysTaken)
             {
                 if (kb.zKey.wasPressedThisFrame) Step(-1);
                 if (kb.xKey.wasPressedThisFrame) Step(1);
@@ -304,8 +320,8 @@ namespace FMF.Ui
             {
                 string cat = c;
                 int n = ItemsOf(cat).Count;
-                bool on = cat == _category;
-                var b = UiKit.Button(_rail, "Cat " + cat, on ? UiKit.Select : new Color(0, 0, 0, 0), () => { _category = cat; _scroll.verticalNormalizedPosition = 1f; Refresh(); });
+                bool on = cat == _category && _search.Length == 0;
+                var b = UiKit.Button(_rail, "Cat " + cat, on ? UiKit.Select : new Color(0, 0, 0, 0), () => { _category = cat; ClearSearch(); _scroll.verticalNormalizedPosition = 1f; Refresh(); });
                 b.GetComponent<RectTransform>().sizeDelta = new Vector2(300, Math.Min(46f, (760f - 2f * (cats.Count - 1)) / Math.Max(cats.Count, 1)));
                 var label = UiKit.Label(b.transform, "Name", cat, cats.Count > 16 ? 16 : 19, UiKit.Text);
                 UiKit.Stretch(label.rectTransform, 22, 0, 60, 0);
@@ -313,8 +329,8 @@ namespace FMF.Ui
                 UiKit.Stretch(count.rectTransform, 200, 0, 20, 0);
             }
 
-            var items = ItemsOf(_category);
-            _title.text = _category;
+            var items = Shown();
+            _title.text = _search.Length > 0 ? "Search results" : _category;
             _count.text = items.Count + (items.Count == 1 ? " item" : " items");
             UiKit.Clear(_grid);
             _cardIds.Clear();

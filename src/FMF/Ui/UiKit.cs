@@ -101,6 +101,76 @@ namespace FMF.Ui
             return b;
         }
 
+        private static readonly System.Collections.Generic.List<TMP_InputField> Fields = new System.Collections.Generic.List<TMP_InputField>();
+        private static int _typedFrame = -10;
+
+        /// <summary>
+        /// A text field (TextMeshPro's input field, as Custom Missions' phone uses in this game): the frame, the text and a grey
+        /// placeholder. <paramref name="changed"/> runs on every edit, <paramref name="done"/> when editing ends (Enter, a click
+        /// elsewhere). While a field has the focus FMF's one-key shortcuts stand down (<see cref="KeysTaken"/>).
+        /// </summary>
+        public static TMP_InputField TextField(Transform parent, string name, string text, string placeholder, float size, Action<string> changed, Action<string> done)
+        {
+            var rt = Rect(parent, name);
+            rt.gameObject.SetActive(false); // wired up before its OnEnable runs (it makes its caret then)
+            var bg = Fill(rt, KeyBack, raycast: true);
+            Frame(rt.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);
+            var area = Stretch(Rect(rt, "Text Area"), 12, 4, 12, 4);
+            area.gameObject.AddComponent<RectMask2D>();
+            var hint = Label(area, "Placeholder", placeholder ?? "", size, Muted);
+            Stretch(hint.rectTransform);
+            hint.enableWordWrapping = false;
+            hint.fontStyle = FontStyles.Italic;
+            var value = Label(area, "Text", "", size, Text);
+            Stretch(value.rectTransform);
+            value.enableWordWrapping = false;
+            value.overflowMode = TextOverflowModes.Overflow;
+            var field = rt.gameObject.AddComponent<TMP_InputField>();
+            field.targetGraphic = bg;
+            field.textViewport = area;
+            field.textComponent = value;
+            field.placeholder = hint;
+            if (Font != null) field.fontAsset = Font;
+            field.pointSize = size;
+            field.caretColor = Text;
+            field.customCaretColor = true;
+            field.selectionColor = SelectSoft;
+            field.richText = false;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.text = text ?? "";
+            if (changed != null)
+                field.onValueChanged.AddListener(DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<string>>(new Action<string>(v =>
+                {
+                    try { changed(v); }
+                    catch (Exception e) { Plugin.Fail("ui " + name, e); }
+                })));
+            if (done != null)
+                field.onEndEdit.AddListener(DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<string>>(new Action<string>(v =>
+                {
+                    try { done(v); }
+                    catch (Exception e) { Plugin.Fail("ui " + name, e); }
+                })));
+            rt.gameObject.SetActive(true);
+            Fields.Add(field);
+            return field;
+        }
+
+        /// <summary>Called once per frame by the screen: notes whether one of FMF's text fields has the focus.</summary>
+        public static void TickTyping()
+        {
+            Fields.RemoveAll(f => f == null || f.gameObject == null);
+            foreach (var f in Fields)
+                if (f.isFocused) { _typedFrame = Time.frameCount; return; }
+        }
+
+        /// <summary>Someone is typing (a field has the focus, or just had it - the Enter that ended it), or a key
+        /// setting waits for its key: one-key shortcuts (Q / E, Space, Enter, Delete, P, V, Z / X, arrows, the panel key) skip.</summary>
+        public static bool KeysTaken => Typing || SettingsTab.KeysTaken;
+
+        /// <summary>A text field has the focus, or had it within the last 10 frames: the Enter that ended the edit must not also
+        /// act on the tab (observed 2026-11-27: with one frame the outfit was worn by the Enter that confirmed its new name).</summary>
+        public static bool Typing => Time.frameCount - _typedFrame <= 10;
+
         /// <summary>A button with a centred label.</summary>
         public static Button TextButton(Transform parent, string name, string label, float size, Color bg, Color fg, Action click, out TextMeshProUGUI text)
         {

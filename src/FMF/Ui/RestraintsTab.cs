@@ -183,7 +183,7 @@ namespace FMF.Ui
         {
             _preview?.Tick();
             var kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && !UiKit.KeysTaken)
             {
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) PutOn(_selected);
                 if (kb.leftArrowKey.wasPressedThisFrame) Step(-1);

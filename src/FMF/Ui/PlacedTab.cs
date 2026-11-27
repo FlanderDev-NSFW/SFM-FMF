@@ -163,7 +163,7 @@ namespace FMF.Ui
         {
             _preview?.Tick();
             var kb = Keyboard.current;
-            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) Act();
+            if (kb != null && !UiKit.KeysTaken && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) Act();
             var mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {

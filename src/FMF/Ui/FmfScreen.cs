@@ -32,7 +32,7 @@ namespace FMF.Ui
             "Q / E  tab      Z / X  category      Left click · Space  preview      Right click · Enter  equip / unequip      Esc  close (discards the preview)",
             "Q / E  tab      Left click  select      Right click · Enter  equip      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
             "Q / E  tab      Left click  select      Right click · Enter  place here / pick up      Esc  close",
-            "Q / E  tab      Left click · Space  preview      Right click · Enter  wear the outfit      Del  delete (twice)      Esc  close (discards the preview)",
+            "Q / E  tab      Left click · Space  preview      Right click · Enter  wear the outfit      F2  rename      Del  delete (twice)      Esc  close (discards the preview)",
             "Q / E  tab      Left click  change (on / off, < >, - +, key: then press the key)      Default  back to the default      Page Up / Down  scroll      Esc  close",
         };
         private static int _tab; // remembered: the screen opens on the last tab
@@ -200,9 +200,10 @@ namespace FMF.Ui
                 Plugin.Logger.LogInfo("[SFM-ACCEPT] screen: closed by the game");
                 return;
             }
+            UiKit.TickTyping();
             HideMenu(true);
             var kb = Keyboard.current;
-            if (kb != null && !SettingsTab.KeysTaken) // a key setting being captured gets every key
+            if (kb != null && !UiKit.KeysTaken) // typing in a field, or a key setting being captured, gets every key
             {
                 if (kb.qKey.wasPressedThisFrame) Show(_tab - 1);
                 else if (kb.eKey.wasPressedThisFrame) Show(_tab + 1);

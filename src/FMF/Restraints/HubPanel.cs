@@ -24,7 +24,7 @@ namespace RestraintHub
         {
             bool down = Keyboard.current != null && KeyBindings.Held(Plugin.OpenPanelKey.Value), pressed = down && !_keyDown;
             _keyDown = down;
-            if (!pressed || FMF.Ui.SettingsTab.KeysTaken) return; // the Settings tab is waiting for a key: it gets this one
+            if (!pressed || FMF.Ui.UiKit.KeysTaken) return; // the Settings tab is waiting for a key: it gets this one
             try
             {
                 if (FMF.Ui.FmfScreen.IsOpen) FMF.Ui.FmfScreen.Close();

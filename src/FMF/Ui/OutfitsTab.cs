@@ -19,8 +19,8 @@ namespace FMF.Ui
     /// folder survives mod updates). "Save current" keeps what she wears for good (clothing, and restraints with their settings -
     /// never locks). Left click / Space previews an outfit's clothing (undone on closing, like the Wardrobe); right click / Enter
     /// wears it: the clothing becomes exactly the outfit's (owned items only, the game's coat rule), and, when ticked, its
-    /// restraints go on through the hub with their settings. Delete asks with a second click. Not yet: rename (needs a text
-    /// field), cards.
+    /// restraints go on through the hub with their settings. The name field renames it (F2 jumps into it). Delete asks with a
+    /// second click. Not yet: cards.
     /// </summary>
     internal sealed class OutfitsTab
     {
@@ -30,7 +30,8 @@ namespace FMF.Ui
         private readonly Dictionary<IntPtr, string> _cardIds = new Dictionary<IntPtr, string>();
         private readonly List<Saved> _saved = new List<Saved>();
         private RectTransform _grid, _parts;
-        private TextMeshProUGUI _name, _status, _wearLabel, _deleteLabel, _restraintsLabel;
+        private TMP_InputField _name;
+        private TextMeshProUGUI _status, _wearLabel, _deleteLabel, _restraintsLabel;
         private Preview _preview;
         private static string _selected; // file path, remembered while the game runs
         private static bool _withRestraints = true;
@@ -73,8 +74,8 @@ namespace FMF.Ui
 
             var detail = UiKit.Place(UiKit.Rect(body, "Detail"), RightX, 336, 540, 540);
             UiKit.Fill(detail, new Color(0.16f, 0.20f, 0.30f, 0.45f));
-            _name = UiKit.Label(detail, "Name", "", 26, UiKit.Text);
-            UiKit.Place(_name.rectTransform, 20, 12, 500, 40);
+            _name = UiKit.TextField(detail, "Name", "", "Outfit name", 22, null, Rename);
+            UiKit.Place(_name.GetComponent<RectTransform>(), 20, 10, 500, 44);
             _parts = UiKit.Place(UiKit.Rect(detail, "Parts"), 20, 56, 500, 250);
             var partsLayout = _parts.gameObject.AddComponent<VerticalLayoutGroup>();
             partsLayout.childControlHeight = false;
@@ -187,6 +188,46 @@ namespace FMF.Ui
                 _selected = _saved.FirstOrDefault()?.File;
             }
             catch (Exception e) { Plugin.Fail("deleting an outfit", e); Say("Could not delete it (see the log)."); }
+            Redraw();
+        }
+
+        private void SetName(string text)
+        {
+            if (_name != null && !_name.isFocused) _name.SetTextWithoutNotify(text);
+        }
+
+        /// <summary>The name field's edit ended: the outfit takes the new title and its files the matching name.</summary>
+        private void Rename(string title)
+        {
+            var s = Get(_selected);
+            if (s == null) return;
+            title = (title ?? "").Trim();
+            if (title.Length == 0 || title == s.Outfit.Title) { Redraw(); return; }
+            string file = Path.Combine(Folder, Outfit.FileName(title));
+            if (!string.Equals(file, s.File, StringComparison.OrdinalIgnoreCase) && File.Exists(file))
+            {
+                Say("An outfit named \"" + title + "\" exists already.");
+                Redraw();
+                return;
+            }
+            try
+            {
+                string old = s.Outfit.Title;
+                s.Outfit.Title = title;
+                File.WriteAllText(file, s.Outfit.Serialize());
+                string oldPng = Path.ChangeExtension(s.File, ".png"), newPng = Path.ChangeExtension(file, ".png");
+                if (!string.Equals(file, s.File, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (File.Exists(oldPng)) File.Move(oldPng, newPng);
+                    File.Delete(s.File);
+                }
+                if (_previewing == s.File) _previewing = file;
+                s.File = file;
+                _selected = file;
+                Plugin.Logger.LogInfo("[SFM-ACCEPT] outfits: renamed '" + old + "' to '" + title + "'");
+                Say("Renamed to \"" + title + "\".");
+            }
+            catch (Exception e) { Plugin.Fail("renaming an outfit", e); Say("Could not rename it (see the log)."); }
             Redraw();
         }
 
@@ -308,11 +349,12 @@ namespace FMF.Ui
             _preview?.Tick();
             if (_saveAtFrame > 0 && Time.frameCount >= _saveAtFrame) { _saveAtFrame = -1; WriteSave(); }
             var kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && !UiKit.KeysTaken)
             {
                 if (kb.spaceKey.wasPressedThisFrame && _selected != null) TogglePreview(_selected);
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Wear(_selected);
                 if (kb.deleteKey.wasPressedThisFrame) Delete();
+                if (kb.f2Key.wasPressedThisFrame && Get(_selected) != null) { _name.ActivateInputField(); _name.Select(); }
             }
             var mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame)
@@ -346,14 +388,16 @@ namespace FMF.Ui
             _restraintsLabel.text = (_withRestraints ? "[x]" : "[  ]") + "  Put the restraints on too";
             if (sel == null)
             {
-                _name.text = _saved.Count == 0 ? "No outfits yet" : "Nothing selected";
+                SetName(_saved.Count == 0 ? "No outfits yet" : "Nothing selected");
+                _name.interactable = false;
                 Line(_parts, _saved.Count == 0 ? "Dress her in the Wardrobe, then \"Save current\"." : "", "", UiKit.Muted);
                 _wearLabel.text = "Wear this outfit  (right click)";
                 _deleteLabel.text = "Delete";
                 Status = "outfits " + _saved.Count;
                 return;
             }
-            _name.text = sel.Outfit.Title;
+            SetName(sel.Outfit.Title);
+            _name.interactable = true;
             var clothing = sel.Outfit.OfKind(OutfitPart.Clothing).ToList();
             var restraints = sel.Outfit.OfKind(OutfitPart.Restraint).ToList();
             if (clothing.Count > 0) Line(_parts, "Wardrobe", "", UiKit.Muted);
