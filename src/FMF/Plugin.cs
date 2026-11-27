@@ -54,7 +54,7 @@ namespace FMF
         /// <summary>Diagnostics for the dev bridge: game get 'FMF.Plugin::Status'.</summary>
         public static string Status => "records: " + CostumeRecords.Status + " | entries added by FMF: " + CostumeRecords.EntriesAdded + " | wardrobe: " + Wardrobe.Status() + " | last save stripped " + CostumeRecords.Stripped
                                      + " | body objects: " + BodyObjects.Status + " | packs: " + ClLegacy.Packs + " | migration: " + ClLegacy.LastMigration
-                                     + " | drawing: " + GlbDrawing.Status;
+                                     + " | drawing: " + GlbDrawing.Status + " | menu entry: " + Ui.MenuEntry.Status + " | screen: " + Ui.FmfScreen.Status;
 
         /// <summary>Diagnostics: each drawn item that is shown - its skinned bounds' centre minus its Neck bone, in her space
         /// (rotated with her root), and the Neck's world position. Constant offsets while she walks = the drawing follows her.</summary>
@@ -72,6 +72,12 @@ namespace FMF
                 if (CostumeRecords.TryAdd()) BodyObjects.Tick();
             }
             catch (Exception e) { Plugin.Fail("update", e); }
+            try
+            {
+                Ui.MenuEntry.Tick();
+                Ui.FmfScreen.Tick();
+            }
+            catch (Exception e) { Plugin.Fail("menu entry", e); }
         }
     }
 }

@@ -331,3 +331,31 @@ without FMF; then time the start and the first equip against Cosplay Loader.
 - Not checked: outfits that move (no sample has animations or `dynamic`), many packs at once, a model whose skeleton differs from
   hers (spread > 0: tested only in unit tests).
 
+## Spike 6 - an FMF entry in the TAB menu (2026-11-27, L3)
+
+**How** (`Ui/MenuEntry.cs`, `Ui/FmfScreen.cs`):
+- The TAB menu (`InGameMenuPanel(Clone)`, `InGameMenuView`) lists its entries in `BaseBackGround/Grid` (GridLayoutGroup +
+  ButtonGroupManager; each `InGameMenuItem` = Button + ButtonView + a localised `CommonText`). Whenever the menu is open and has no
+  FMF entry, FMF copies the last shown entry (Manaka), labels it "FMF" (its `CommonTextView` removed), sets its click and calls
+  `ButtonGroupManager.ReSearchButton(true, true)`.
+- **The click must go on `ButtonView.onClick`** (an `Il2CppSystem.Action`): the menu's entries do not use the Unity Button's
+  `onClick` (a listener there never ran). FMF sets both (the hub's dialog rows use Button.onClick) and runs the action once per frame.
+- The screen is a game panel (`InGameUiManager.Open(AssetReferencer.ChooseDildoPanel)`, as the hub's panel): title "FMF", the
+  prefab's rows removed, Close wired. Empty for now; the real screens come with the UI work.
+
+**Evidence** (second game copy, slot 0):
+- TAB: "menu: FMF entry added after 'Manaka'"; the entry under Manaka in the game's style (screenshot), clickable at (246, 108).
+- 3 rounds of TAB -> click FMF -> Escape -> Escape: each time the FMF screen opened ("screen: open") and the menu's entries stopped
+  taking clicks, the first Escape went back to the TAB menu, the second closed it - as for the game's own screens.
+- TAB pressed with the FMF screen open did nothing; the game's Inventory does the same (control, same steps).
+- Her input is held while it is open: W for 60 frames moved her 0 m; after closing, the same W moved her 2.35 m (control).
+- The screen itself (screenshot): the game's box with the title "FMF" and Close.
+
+**Found:**
+- One early run (the build that first set ButtonView.onClick) opened nothing on a click although `InvokeOnClick` from the bridge
+  opened the screen; not seen again in 4 later tries, one right after a fresh launch. Watch for it.
+- A Harmony prefix on `ButtonView.OnPointerDown / Up / Enter / OnClick / InvokeOnClick / OnUpdateSelect` crashed the game during
+  loading (no log line) - don't patch ButtonView.
+- The TAB menu stays drawn behind the FMF screen (not clickable); the game's Inventory hides it. The FMF entry is the 9th row and
+  sits over the HUD's key hints at the bottom left (dimmed behind the menu).
+
