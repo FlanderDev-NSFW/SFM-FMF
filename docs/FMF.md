@@ -486,3 +486,37 @@ when buying (FMF's `AddCosplayParts` hook was not called either). So:
 **Not checked:** a new game (keys of unbought FMF items taken away - by reasoning from the code path), the config switch in game, a
 rank too low (the game's own mask should show "Unlocks at Rank"), buying Cosplay Loader outfits (they are free).
 
+## UI, step 1 - the full screen and the Wardrobe tab (2026-11-27, L3 with gaps)
+
+**What** (`Ui/`): `FmfScreen` is the full screen of the mockups - header with the tabs (Q / E; Wardrobe built, the others say they
+come next), body, key hints - on a game panel (the game's choice panel opened through `InGameUiManager.Open`, its own box hidden), so
+the game handles the cursor, holds her input and closes it with Escape. `UiKit` builds the uGUI parts in the mockups' palette with the
+game's TMP font. `WardrobeTab`: categories by slot (default) or by set (Z / X), the registry's clothing as cards (icons for pack items,
+the slot name as a placeholder for game parts, badges Worn / Trying / price), the live preview, the details (source, set, Detection
+Risk +n%, covers, owned or "n RP in the PC Online Shop"), the try-on's change list. `Clothes` maps an item to the game's series /
+index / unique id and puts it on through `PlayerFacade.SetCosplayActive`.
+- **Left click / Space = preview:** the item goes on (or off) for real while the screen is open; Escape (closing) puts back what she
+  wore. **Right click / Enter = wear / take off for good**; Enter with previews = wear them all. Unowned items can be previewed, not
+  worn ("not owned, left out: Test Ring").
+- **Found:** putting a part on (`SetCosplayActive`) **adds its key to `PlayerCosplayPartsDict` - i.e. makes it owned**: a preview of
+  the unbought test ring made it owned and Enter then wore it for free. Fixed: "owned" is what the game had when the screen opened,
+  and a preview of an unowned part removes its key again when it comes off.
+- The TAB menu stays drawn above its child panels and the game resets its canvas groups' alpha; FMF scales it to zero while the
+  screen is open (restored on closing).
+
+**Evidence** (second copy, slot 0; step by step, the game's table read after each step):
+- TAB -> FMF: the full screen (screenshots): Worn now (Choker, Panties), the slot rail with counts (Head 11 ... Neck 18, Top 31),
+  X x3 -> Neck: 18 cards, the Chain / Pet Collar with their rendered icons, the unbought Test Ring with "120 RP".
+- Bell Collar (game, Cowgirl): left click -> worn true, "Trying", details "Detection Risk +1%, Covers: nothing, Owned", the bell on
+  her in the preview; Escape -> worn false (preview undone). Left click + Enter -> "Wearing the changes"; Escape -> still worn.
+  Reopened, left click (preview off) + Enter -> taken off for good; Escape -> still off.
+- Test Ring (unbought): left click -> on her (key added by the game); Enter -> "not owned, left out: Test Ring", key gone; Escape ->
+  not owned.
+- Q / E: Restraints, Placed, Restraints, Wardrobe; "By set": 26 sets (the game's series, each pack) with counts, Adult Sweater's 4
+  parts. 0 exceptions in 120 frames with the screen open.
+
+**Not yet / not checked:** the right mouse button itself (the bridge cannot right-click; it runs the same `Commit` as Enter); the
+mouse wheel on the grid (no bridge command); the game's own equip checks (the coat rule: covering clothes only near the coat) and
+the equip motion - wearing goes straight to `SetCosplayActive`; icons for game parts; search; the game's Costume tab opening FMF;
+`U` still opens the restraint panel; the other tabs.
+

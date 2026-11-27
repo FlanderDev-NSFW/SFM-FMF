@@ -37,6 +37,8 @@ namespace FMF.Logic.Core
         public Slot Slot = Slot.None;
         /// <summary>The game's HiddenBodyPartsByCostumeType flags (<see cref="Coverage"/>); clothing only.</summary>
         public int Covers;
+        /// <summary>The game's costume bonus that raises Detection risk by this many percent while worn (clothing only).</summary>
+        public int StrangeBonus;
         /// <summary>Body parts a restraint holds (the hub's rule: two that hold the same part block each other).</summary>
         public BodyParts Holds;
         /// <summary>Price in RP, or 0 when it is not sold (owned from the start or found).</summary>

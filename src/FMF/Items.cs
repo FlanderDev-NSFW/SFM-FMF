@@ -80,6 +80,7 @@ namespace FMF
                     Description = item.Description,
                     Slot = item.Slot != Slot.None ? item.Slot : outfit != null ? GlbDrawing.SlotOf(outfit) : Slot.Accessories,
                     Covers = item.Covers,
+                    StrangeBonus = item.StrangeBonus,
                 });
             }
             return list;
@@ -117,6 +118,7 @@ namespace FMF
                         Description = Translate(p.DescriptionKey, ""),
                         Slot = guess,
                         Covers = (int)p.HiddenPartsType,
+                        StrangeBonus = p.StrangeBonus,
                         Price = p.Price,
                         Rank = p.ReleaseRank,
                     });
