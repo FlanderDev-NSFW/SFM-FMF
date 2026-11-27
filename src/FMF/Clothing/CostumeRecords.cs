@@ -59,6 +59,7 @@ namespace FMF.Clothing
             void Prefix(System.Reflection.MethodBase target, string name) => harmony.Patch(target, prefix: new HarmonyMethod(me, name));
             Prefix(AccessTools.Method(typeof(MCosplay), nameof(MCosplay.GetParts)), nameof(GetPartsPrefix));
             Prefix(AccessTools.Method(typeof(GameStateFacade), nameof(GameStateFacade.IsBringCosplayParts)), nameof(IsBringPrefix));
+            Prefix(AccessTools.Method(typeof(GameStateFacade), nameof(GameStateFacade.AddCosplayParts)), nameof(AddCosplayPartsPrefix));
             Prefix(AccessTools.Method(typeof(GameStateFacade), nameof(GameStateFacade.GetCosplayPartsOptionData)), nameof(OptionDataPrefix));
             Prefix(AccessTools.Method(typeof(CosplayController), nameof(CosplayController.SetActiveParts)), nameof(SetActivePartsPrefix));
             Prefix(AccessTools.Method(typeof(CosplayController), nameof(CosplayController.IsActiveParts)), nameof(IsActivePartsPrefix));
@@ -157,9 +158,10 @@ namespace FMF.Clothing
             r.StrangeBonus = item.StrangeBonus;
             r.RpBonus = item.RpBonus;
             r.DokidokiBonus = item.DokidokiBonus;
-            r.IsNotSell = true;
-            r.Price = 0;
-            r.ReleaseRank = 0;
+            // Priced items are sold in the PC Online Shop like the game's (ownership is FMF's: Wardrobe.Owned); free ones are owned.
+            r.IsNotSell = item.Price <= 0;
+            r.Price = item.Price > 0 ? item.Price : 0;
+            r.ReleaseRank = item.Price > 0 ? item.Rank : 0;
             r.CanChangeColor = false;
             r.IsShowCustomizeButton = false;
             // Read of every equipped record when the costume changes; null throws there (NipplePiercings 1.0.1).
@@ -192,7 +194,7 @@ namespace FMF.Clothing
             var what = new List<string>();
             int added = 0;
             foreach (var item in _items)
-                if (item.Added) added += entries.Write(item.Uid, reset: false, what);
+                if (item.Added) added += entries.Write(item.Uid, reset: false, what, equipped: Wardrobe.IsOwned(item) || Wardrobe.Worn.Contains(item.Id));
             if (added == 0) return;
             EntriesAdded += added;
             Plugin.Logger.LogInfo("[SFM-ACCEPT] clothing: " + added + " entries of FMF records added (the game had not made them): " + string.Join(", ", what));
@@ -211,15 +213,30 @@ namespace FMF.Clothing
 
         private static bool IsBringPrefix(int uniqueId, ref bool __result)
         {
-            if (!Ours(uniqueId, out _)) return true;
-            __result = true; // spike: always owned (prices and unlocks come later)
+            if (!Ours(uniqueId, out var item)) return true;
+            __result = Wardrobe.IsOwned(item);
             return false;
+        }
+
+        /// <summary>The game adds a bought costume part here (when it calls it; the shop may add the key directly): FMF records the
+        /// purchase. The key the game adds is stripped from the save like FMF's other entries.</summary>
+        private static bool AddCosplayPartsPrefix(int uniqueId)
+        {
+            try
+            {
+                if (!Ours(uniqueId, out var item)) return true;
+                Wardrobe.SetOwned(item.Id, true);
+                Plugin.Logger.LogInfo("[SFM-ACCEPT] bought: " + item.Id + " (" + item.Price + " RP)");
+                return true; // the game adds its key too (the shop shows "Purchased" from it); FMF strips it from the save
+            }
+            catch (Exception e) { Plugin.Fail("buying", e); return true; }
         }
 
         private static bool OptionDataPrefix(int uniqueId, ref CosplayPartsOptionData __result)
         {
-            if (!Ours(uniqueId, out _)) return true;
-            __result = new CosplayPartsOptionData(uniqueId);
+            if (!Ours(uniqueId, out var item)) return true;
+            // Option data is what the shop reads as "bought" (test 2026-11-27): none for an FMF item that is neither owned nor worn.
+            __result = Wardrobe.IsOwned(item) || WornInGame(item) ? new CosplayPartsOptionData(uniqueId) : null;
             return false;
         }
 

@@ -32,6 +32,8 @@ namespace FMF
         public override void Load()
         {
             Logger = Log;
+            Wardrobe.EverythingAvailable = Config.Bind("Items", "EverythingAvailable", false,
+                "Every FMF item is owned from the start (priced items are otherwise bought in the PC Online Shop).").Value;
             Spike.SpikeItems.Register();
             try { Clothing.PackLoader.Register(); }
             catch (Exception e) { Logger.LogError("packs failed: " + e); }

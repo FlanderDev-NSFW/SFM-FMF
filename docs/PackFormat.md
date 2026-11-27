@@ -77,7 +77,7 @@ All paths in the json files are relative to the pack folder and must stay inside
 | `series` | optional | the game's costume series the item's record joins (`GeneralHead`, `GeneralUpperBody`, `GeneralLeg`, `GeneralGenital`, `Sweater`, ... 21 names, see below). Missing: `GeneralHead` for Head / Face, `GeneralLeg` for Legs / Feet, else `GeneralUpperBody` |
 | `covers` | optional | what it hides from onlookers, like the game's clothes: `chest`, `hip`, `crotch`, `back`, `hipcrouch`, or `everything`. Covering clothes follow the game's rules (e.g. only near the coat) |
 | `bonuses` | optional | the game's costume bonuses: `strange`, `rp`, `dokidoki` (whole numbers) |
-| `price`, `rank` | optional | price in RP and the rank needed; 0 = owned from the start. To be sold in the PC Online Shop (not built yet) |
+| `price`, `rank` | optional | price in RP and the rank needed; 0 = owned from the start. Sold in the PC Online Shop next to the game's parts; bought items are kept per save. The config switch `Items.EverythingAvailable` makes every item owned |
 | `model` | required | a `.glb` (see Models) |
 | `material` | optional | how it looks (see Materials). Missing: plain white |
 | `icon` | optional | a PNG / JPEG for the Wardrobe; missing: FMF renders one from the model (with the Wardrobe, not built yet) |

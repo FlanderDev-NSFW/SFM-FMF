@@ -88,7 +88,7 @@ namespace FMF
         private static List<ItemDef> GameParts(out int skipped)
         {
             var list = new List<ItemDef>();
-            var table = new StringBuilder("id\tseries\tname\tguessed slot\tisHat\tisStocking\tisEyeMask\tcategory\thides\tprice\trank\n");
+            var table = new StringBuilder("id\tseries\tname\tguessed slot\tisHat\tisStocking\tisEyeMask\tcategory\thides\tprice\trank\tstrange\trp\tdokidoki\tsubclass\n");
             skipped = 0;
             int unlisted = 0;
             foreach (var kv in MCosplay.dict)
@@ -105,7 +105,8 @@ namespace FMF
                     if (!GameSlots.TryGet(id, out _)) unlisted++;
                     table.Append("game/").Append(kv.Key).Append('/').Append(p.Id).Append('\t').Append(setName).Append('\t').Append(Translate(p.NameKey, "?")).Append('\t')
                          .Append(guess).Append('\t').Append(p.IsHat).Append('\t').Append(p.IsStocking).Append('\t').Append(p.IsEyeMaskEffect).Append('\t')
-                         .Append(p.CostumeCategory).Append('\t').Append((int)p.HiddenPartsType).Append('\t').Append(p.Price).Append('\t').Append(p.ReleaseRank).Append('\n');
+                         .Append(p.CostumeCategory).Append('\t').Append((int)p.HiddenPartsType).Append('\t').Append(p.Price).Append('\t').Append(p.ReleaseRank).Append('\t')
+                         .Append(p.StrangeBonus).Append('\t').Append(p.RpBonus).Append('\t').Append(p.DokidokiBonus).Append('\t').Append(p.GetIl2CppType().Name).Append('\n');
                     list.Add(new ItemDef
                     {
                         Id = "game/" + kv.Key + "/" + p.Id,

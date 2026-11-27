@@ -23,8 +23,9 @@ namespace FMF.Clothing
         }
 
         /// <summary>Writes the record's missing entries - or, with <paramref name="reset"/>, all of them (and drops its options);
-        /// returns how many were written, and names them in <paramref name="written"/> ("10033 equipped").</summary>
-        public int Write(int uid, bool reset, List<string> written = null)
+        /// returns how many were written, and names them in <paramref name="written"/> ("10033 equipped").
+        /// <paramref name="equipped"/> false leaves the equipped table alone (its key means "owned": not for an unbought item).</summary>
+        public int Write(int uid, bool reset, List<string> written = null, bool equipped = true)
         {
             int count = 0;
             void Note(string table)
@@ -33,7 +34,7 @@ namespace FMF.Clothing
                 written?.Add(uid + " " + table);
             }
             var owned = _data.PlayerCosplayPartsDict;
-            if (owned != null && (reset || !owned.ContainsKey(uid)))
+            if (equipped && owned != null && (reset || !owned.ContainsKey(uid)))
             {
                 owned[uid] = false;
                 Note("equipped");

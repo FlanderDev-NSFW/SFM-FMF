@@ -447,3 +447,42 @@ identity inverse bind, a 4x4 PNG, an item with a missing model, one with a missp
 **Not yet:** price / rank in the game's record and the Online Shop; icons for pack items in the UI; the game's language for names;
 live reload; dynamic bones; other kinds than clothing.
 
+## Structure, step 3 - the game layer: bonuses and the Online Shop (2026-11-27, L3)
+
+**Bonuses (spike 1's open question):** the game adds the worn parts' `StrangeBonus` to the HUD's **Detection risk**
+(`InGameCanvas/MiddleLayer/Right/StatusInfo/BareyasusaPanel/CommonText`); `PlayerState.StrangeBonus` is another value (0 throughout,
+also for the game's own parts). 80 of the game's 188 parts have one (1-5), none has `RpBonus` / `DokidokiBonus`. FMF's records carry
+the item's bonuses and count exactly like the game's:
+
+| Worn on top of the save's outfit | Detection risk |
+|---|---|
+| nothing extra | 100% |
+| game Collar (strange 1) | 101% |
+| game Rubber Suit (strange 5) | 105% |
+| FMF test ring (pack: strange 1) | 101% |
+| + FMF spike band (strange 3) | 104% |
+| both FMF items off | 100% |
+
+Coverage (`HiddenPartsType` -> `PlayerState.HiddenBodyPartsByCostume`) was shown in spike 1. Nothing to change in FMF.
+
+**The Online Shop:** what the shop shows as bought is **a key in `PlayerCosplayPartsDict`** (the value is "worn"): the test ring with its
+key removed before the shop opened showed "Purchase | 120RP", with the key "Purchased". (Removing it while the shop is open does
+nothing: the shop keeps a copy of the table and writes it back on closing.) The shop never asked FMF's `IsBringCosplayParts` /
+`GetCosplayPartsOptionData` hooks (counted: 0 calls while opening it and switching to the item's series) and adds the key itself
+when buying (FMF's `AddCosplayParts` hook was not called either). So:
+- A priced FMF item's record is sellable (`IsNotSell` false, `Price`, `ReleaseRank`); free items stay unsold and owned.
+- `Wardrobe` keeps FMF's owned set (`FMF.Owned` in the slot, like `FMF.Worn`). After a load or a new game FMF writes keys only for
+  owned (free, bought, config `Items.EverythingAvailable`) or worn items and removes the others (a new game gives every record a
+  key); the safety net `EnsureEntries` no longer adds an equipped entry for an unbought item (it had made the ring "Purchased").
+  Before a save, a priced item with a key in the table counts as bought. FMF's keys stay out of the game's save as before.
+
+**Evidence** (second copy, slot 0, the test pack: ring 120 RP, rank 2):
+- After the load: ring key false, the free band's key true. PC -> Online Shop -> Costume -> General (Upper Body): "Purchase | 120RP |
+  Test Ring" next to the game's parts. Purchase: "Purchased", RP 1166775.29 -> 1166655.29 (exactly 120), the key added by the game.
+- Saved at the closet: "bought: fmf.test/ring (120 RP; found in the game's table)", "12 entries of FMF records kept out of the game's
+  tables", "save: 0 worn, 1 bought". Restart + load: "load: 0 worn, 1 bought (fmf.test/ring)", the ring's key back, 0 exceptions.
+- Control: before buying, the same load left the ring without a key (not owned).
+
+**Not checked:** a new game (keys of unbought FMF items taken away - by reasoning from the code path), the config switch in game, a
+rank too low (the game's own mask should show "Unlocks at Rank"), buying Cosplay Loader outfits (they are free).
+
