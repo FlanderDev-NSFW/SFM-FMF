@@ -39,7 +39,7 @@ namespace FMF.Ui
             p._camera.cullingMask = HerLayers;
             p._camera.clearFlags = CameraClearFlags.SolidColor;
             p._camera.backgroundColor = new Color(0.12f, 0.13f, 0.17f, 1f);
-            p._camera.fieldOfView = 24f;
+            p._camera.fieldOfView = 26f;
             p._camera.nearClipPlane = 0.1f;
             p._camera.farClipPlane = 30f;
             p._camera.depth = -50f;
@@ -57,7 +57,7 @@ namespace FMF.Ui
             var avatar = player == null || player.Pca == null ? null : player.Pca.Animator;
             if (avatar == null) return;
             var her = avatar.transform;
-            var target = her.position + Vector3.up * 0.72f;
+            var target = her.position + Vector3.up * 0.82f; // whole body with raised arms (a yoke) in a 536 x 376 box
             var dir = Quaternion.Euler(0f, her.eulerAngles.y + _yaw, 0f) * Vector3.forward;
             _camera.transform.position = target + dir * 4.2f + Vector3.up * 0.15f;
             _camera.transform.LookAt(target);

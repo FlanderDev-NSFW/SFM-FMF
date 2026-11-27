@@ -160,6 +160,21 @@ namespace FMF.Ui
             return content;
         }
 
+        /// <summary>The id of the registered element (or one of its children) under a screen point, through the EventSystem's
+        /// raycast (for the right click, which uGUI buttons ignore); null when none.</summary>
+        public static string IdUnder(System.Collections.Generic.Dictionary<IntPtr, string> ids, Vector2 screen)
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es == null) return null;
+            var data = new UnityEngine.EventSystems.PointerEventData(es) { position = screen };
+            var hits = new Il2CppSystem.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            es.RaycastAll(data, hits);
+            foreach (var hit in hits)
+                for (var t = hit.gameObject == null ? null : hit.gameObject.transform; t != null; t = t.parent)
+                    if (ids.TryGetValue(t.gameObject.Pointer, out string id)) return id;
+            return null;
+        }
+
         public static void Clear(Transform t)
         {
             for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject);

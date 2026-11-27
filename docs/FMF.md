@@ -548,3 +548,35 @@ screen undoes them).
 **Not checked:** a coat dropped in another stage while she is elsewhere (then `GetDropClothesInSameArea()` is null and FMF lets
 covering parts on, as the game did with the coat on her - not tested for that case); 3D vs. ground distance (tested on a flat floor).
 
+
+## UI, step 2 - the Restraints tab (2026-11-27, L3 with gaps)
+
+**What** (`Ui/RestraintsTab.cs`, the "Restraints" mockup): "On her" (the worn wearables as cards: what they hold, lock or mission
+state, their settings), "Put on" (every panel wearable with whether it can go on now: "can go on", "blocked: the Yoke holds her arms"
+with blocking on, or the item's own `CanPutOn` reason), the live preview, and the selected one's details: settings with - / + (the
+arrow keys: left / right change by 1, up / down pick the setting), the lock state and what opens it, Lock / Unlock with the key (P),
+Put on (right click / Enter). The header switch is the hub's blocking (V, its config). The selection is remembered across tabs.
+- **The rules are the hub's, not new ones:** putting on goes through `HubController.Choose` (blocking, the item's refusal, its
+  message), locks through `Locking.Toggle` (the Handcuff Key unlocks and takes it off), settings through `RestraintSetting.Set`.
+  **No direct take-off** - as in the hub, she struggles out (F) or uses the key; the mockup's "Take off" button became "On her".
+- `ScreenMessages` (a postfix on `MessagePanelView.AddMessage`) lets the tab repeat the line its action caused in its status text;
+  the game's banner is drawn above FMF's screen too.
+- Placeables stay in the hub panel (U) until the Placed tab; the TAB screen's Restraints tab no longer says "use U".
+- Also: the right-click lookup moved to `UiKit.IdUnder` (both tabs); the preview frames her whole body with raised arms (centre
+  0.82 m, FOV 26); setting values are written with a "." whatever the system language (the German locale gave "35,19").
+
+**Evidence** (second copy, slot 0: Shock Collar worn; mods: Binders, Harness, Magic Circle, Nipple Tether, Shock Collar, Spreader
+Bar, Yoke; the game's own state read through the bridge):
+- The tab: Shock Collar under "On her" (strength 2, taplevel 5), 7 wearables under "Put on", all "can go on" (screenshot).
+- Spreader Bar selected, Enter -> "put on: SpreaderBar", "On her" shows it (width 25); Arm & Leg Binders -> "blocked: the Spreader
+  Bar holds her legs"; their Put on button -> refused, "Can't use the Arm & Leg Binders: the Spreader Bar holds her legs."
+- V -> "blocking off", Binders "can go on"; V again -> blocked again (the hub's config changed both times).
+- Right arrow x2 -> width 26, 27; left -> 26; the "+" button -> 27 (the bar's own value read back).
+- P -> "Locked · Handcuff Key", "lock: SpreaderBar Locked", the button "Unlock with the key (P)"; hub lock status "locked:
+  SpreaderBar; key: yes"; P again -> "You unlock the Spreader Bar with the Handcuff Key and take it off.", off her.
+- Yoke put on + locked: the game's red banner above the screen; the preview shows the yoke pose with the yoke (cropped
+  screenshot). Q / E away and back keep the selection; Escape closes to the TAB menu; 0 FMF errors in the log.
+
+**Not checked:** the right mouse button itself (no bridge right-click; same `PutOn` as Enter); a mission-locked restraint's card
+(text built from `Missions.Note`, not seen with a running mission); a placeable's `InUse` wearable; many worn items (more than 8
+overflow the "On her" area).

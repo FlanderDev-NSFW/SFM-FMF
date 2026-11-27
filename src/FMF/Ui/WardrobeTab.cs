@@ -287,22 +287,9 @@ namespace FMF.Ui
             var mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {
-                string id = CardUnder(mouse.position.ReadValue());
+                string id = UiKit.IdUnder(_cardIds, mouse.position.ReadValue());
                 if (id != null) Commit(id);
             }
-        }
-
-        private string CardUnder(Vector2 screen)
-        {
-            var es = EventSystem.current;
-            if (es == null) return null;
-            var data = new PointerEventData(es) { position = screen };
-            var hits = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
-            es.RaycastAll(data, hits);
-            foreach (var hit in hits)
-                for (var t = hit.gameObject == null ? null : hit.gameObject.transform; t != null; t = t.parent)
-                    if (_cardIds.TryGetValue(t.gameObject.Pointer, out string id)) return id;
-            return null;
         }
 
         // --- drawing ---------------------------------------------------------------------------------------------------------------

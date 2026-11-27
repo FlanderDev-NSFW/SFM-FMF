@@ -40,6 +40,7 @@ namespace FMF
             var harmony = new Harmony(PluginGuid);
             CostumeRecords.Apply(harmony);
             Wardrobe.Apply(harmony);
+            Ui.ScreenMessages.Apply(harmony);
             ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowChest>();
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
