@@ -609,8 +609,8 @@ one's details with one action button (Place here / Pick up; right click / Enter)
 - **U opens FMF** on the tab used last, U again closes it; with another menu open (the TAB menu) it does nothing. `HubPanel` is now
   only that key: the hub's list panel is retired (the Restraints and Placed tabs do all it did). The config text of `Keys.OpenPanel`
   says so. The phone app is unchanged.
-- Not built: the mockup's placing mode (an outline in the game view, turn with A / D, Enter to place) - placing stays the hub's
-  "in front of her, where she stands".
+- Not built then: the mockup's placing mode - built 2026-11-28, see "The placing mode" below (turn with ← / →, not A / D: she can
+  walk while placing).
 
 **Evidence** (second copy, slot 0, her apartment; Hogtie and Wall Restraint installed):
 - The tab: "Map: Apartment", nothing placed, Hogtie "Fits here" (Hogtie's log: "place: ok (floor 'floor')"), Wall Restraint "Not
@@ -899,3 +899,43 @@ can't struggle out.", still on; `remove Yoke` -> Removed by=mission.
 
 0 errors from FMF, the hub or any restraint mod. Learned on the way: a long F hold goes on to the next selected restraint once the first
 is off (the script now lets go at "Escaped"); F at the spawn point opens the closet, and the hub ignores F while that menu is open.
+
+## The placing mode (2026-11-28, L3; the user: a preview where the player looks, confirm with a key, red / green for valid)
+
+**What** (`Ui/PlacingMode.cs`; RestraintHub 2.5 API `Placeable.FindSpotAt`, `PlaceAim`, `PlaceSpot.No(why, position, rotation)`):
+"Place" on the Placed tab closes the screen; a copy of the placeable follows a **cross drawn at 70 % of the screen height** (the
+game's camera keeps her at the screen centre, so the centre ray lands behind her and she hides the copy - above her head the floor
+ahead shows, and tilting the view sets the distance). `←` / `→` turn it 15°, `Enter` places it (`Placements.Place(p, spot)`: the
+hub's pre-checks again, then the same store / show / log as before), `Backspace` cancels, any menu opened later cancels (the mode
+arms itself once the screen that started it has closed - a fixed 5-frame grace was too short and ended it at once). A HUD line under
+the view: "Fits here" / "Not here: <why>". She can walk and look around meanwhile; at most 6 m from her.
+- **The look:** the mod's own model (`Show` on a temporary root, layer Ignore Raycast, colliders off). Parts drawn with the game's
+  toon shader (the handcuff material both devices copy) keep their look and get a **thick outline** - the shader's own outline
+  pass, `_Outline_Color` green / red, `_Outline_Width` 12 - plus a 35 % tint of `_BaseColor`; other parts a see-through tint
+  (`Particles/Standard Unlit`, alpha blended). The Standard shader in fade mode (first try) drew **magenta at the Residence** while
+  it worked in the apartment.
+- **A refusal shows where:** the mod returns `PlaceSpot.No(why, position, rotation)` (Hogtie: its frame is known before every check)
+  and the copy turns red there; a refusal without a position puts the red copy at the aimed point (floor: facing her; wall: the
+  wall at floor height below it). Nothing aimed at / too far: no copy.
+- **The copy is hidden while the mod looks for a spot** (and shown again in the same frame): WallRestraint's depth probe rendered it
+  as part of the wall - "the wall is not flat there (9.1 cm bump)" at the wall that fit a moment before, i.e. the copy's own thickness.
+- Mods: Hogtie (`FindSpotAt`: the aimed floor point is the hips' floor point, her head away from her, turned by the player; her
+  layout cached 3 s) and WallRestraint (`FindSpotAt`: the aimed wall, as if she stood 0.4 m in front of it on the floor below; the
+  result reused while the aim moves < 3 cm for 2 s; the turn does not apply). A mod without `FindSpotAt`: its `FindSpot` (in front
+  of her) every 0.5 s. Neither logs per call.
+
+**Evidence** (dev copy, slot 0; Hogtie 3.0.0, WallRestraint 3.0.0):
+- Apartment, Hogtie: the view at the wall -> "Not here: aim at the floor", no copy; tilted down -> "Fits here", a green outlined
+  copy behind the table (screenshot); the cross on the table -> red copy, "Not here: the floor is not level there (+0.39 m at
+  'table01')" (negative control); `→` twice -> the copy turned 30° (screenshot); the head into the wall -> red, "something is in the
+  way (Cube (2))", six `→` -> sideways (screenshot), nearer -> green; Enter -> "placed: HogtieDevice on Apart at (-2.28, -0.00,
+  -0.27)", the real device where the copy was (screenshot), teleported onto it, F -> "lock: hogtied".
+- Backspace -> "ended (cancelled)", mode off; started again, TAB -> "ended (a menu opened)"; Enter on a red spot -> stays on.
+- Apartment wall between the curtains, Wall Restraint: red outlined cuffs on the wall, "not flat (8.8 cm bump)" (the curtains).
+- Residence house wall (-30.6, -115.7) facing west, Wall Restraint: before the fix "Fits here" once, then a 9 cm bump at every aim;
+  after it "Fits here" at every aim (yaw 223..268), a green copy on the wall (screenshot), Enter -> "placed: WallRestraintFitting
+  on Residence at (-30.95, -0.09, -116.07)", F -> "used: WallRestraintFitting -> WallRestraint", "locked to the wall".
+- Tests: FMF 168, RestraintHub 74, Hogtie 69, WallRestraint 67 passed. No errors from FMF, the hub or the two mods; warnings only the
+  known ones (the `fmf.test` pack's deliberate errors, the save's kept Cosplay Loader outfits).
+
+**Open:** the copy can still hide behind her when the cross is just above her head (tilt or walk); the cross's height is fixed.

@@ -167,11 +167,12 @@ namespace RestraintHub
     /// <summary>
     /// An object put into the world that she can be put into or use (a hogtie frame, a wall fitting ...), handed to
     /// <see cref="Hub.Register(Placeable)"/> once from the mod's <c>Load</c>. The hub keeps the placed ones: the player places one
-    /// from the panel (<c>U</c>, "Placeables") where <see cref="FindSpot"/> says, the hub remembers its map, pose and
+    /// from FMF's Placed tab (<c>U</c>) with the placing mode - a green / red copy where the player aims, from
+    /// <see cref="FindSpotAt"/> (else <see cref="FindSpot"/>, in front of her) - and the hub remembers its map, pose and
     /// <see cref="Placed.Data"/>, saves them with the game, and shows them whenever their map is loaded: it makes a root object at
     /// the pose, lets the mod build its model under it (<see cref="Show"/>) and adds one of the game's interaction areas, so
     /// "F &lt;name&gt;" appears when she stands at it. F puts on <see cref="InUse"/> there (<see cref="UsedAt"/> = that object), or
-    /// calls <see cref="Use"/>. The panel's "Pick up" takes the nearest one on this map.
+    /// calls <see cref="Use"/>. The Placed tab picks one up again.
     /// <code>
     /// Hub.Register(new Placeable
     /// {
@@ -186,10 +187,18 @@ namespace RestraintHub
     {
         // --- set by the mod -----------------------------------------------------------------------------------------------
 
-        /// <summary>Optional. Where one would go now - called when the player places it: a spot, or <see cref="PlaceSpot.No"/> with
+        /// <summary>Optional. Where one would go now - called when the player places it: a spot, or <see cref="PlaceSpot.No(string)"/> with
         /// why not in a few plain words ("no room here"). Null: on the floor 1 m in front of her, facing her
         /// (<see cref="PlaceSpot.InFront"/>).</summary>
         public Func<PlaceSpot> FindSpot;
+
+        /// <summary>Optional (2.5, FMF's placing mode). Where one would go at the spot the player aims at (<see cref="PlaceAim"/>: the
+        /// point the view hits, its surface, the view's direction, the player's turn): a spot, or <see cref="PlaceSpot.No(string)"/> with
+        /// why not - with <see cref="PlaceSpot.No(string, Vector3, Quaternion)"/> the red copy shows where it would have stood
+        /// (else at the aimed point). Called several times a second while the player aims - keep it cheap and don't log every
+        /// call; the preview copy is hidden meanwhile (a probe of the scene doesn't see it). Null: the placing mode shows
+        /// <see cref="FindSpot"/>'s spot (in front of her) instead.</summary>
+        public Func<PlaceAim, PlaceSpot> FindSpotAt;
 
         /// <summary>Required. Build the model of one placed object under <see cref="Placed.Root"/> (local coordinates: the root has
         /// the placed pose). Called when it is placed and every time its map is loaded. The hub destroys the root when the map
@@ -239,6 +248,30 @@ namespace RestraintHub
         }
     }
 
+    /// <summary>
+    /// (2.5) Where the player aims in FMF's placing mode: the point the crosshair's ray hits (the floor, a wall ...; her body and
+    /// the preview are not hit), the surface's normal there, the direction from her towards the point flattened to the floor
+    /// (unit), and an extra turn in degrees the player chose (← / →, 0 at first). Her own position is
+    /// <c>PlayerController.Instance</c> as usual.
+    /// </summary>
+    public sealed class PlaceAim
+    {
+        public Vector3 Point;
+        public Vector3 Normal = Vector3.up;
+        public Vector3 Forward = Vector3.forward;
+        public float Turn;
+
+        /// <summary>True when the surface is a floor (its normal points up within 30°), false for a wall or a slope.</summary>
+        public bool OnFloor => Vector3.Dot(Normal, Vector3.up) > 0.866f;
+
+        /// <summary>A spot on the aimed floor point, turned by <see cref="Turn"/>; its +Z towards her (as <see cref="PlaceSpot.InFront"/>).</summary>
+        public PlaceSpot OnTheFloor()
+        {
+            Vector3 towardsHer = Quaternion.AngleAxis(Turn, Vector3.up) * -Forward;
+            return new PlaceSpot { Position = Point, Rotation = Quaternion.LookRotation(towardsHer, Vector3.up) };
+        }
+    }
+
     /// <summary>Where a placeable would go (<see cref="Placeable.FindSpot"/>): a pose in the world, the mod's own data, or why it
     /// can't go here.</summary>
     public sealed class PlaceSpot
@@ -251,11 +284,19 @@ namespace RestraintHub
         /// <summary>Why it can't go here, else null.</summary>
         public string Refused;
 
+        /// <summary>A refusal with a position (<see cref="No(string, Vector3, Quaternion)"/>): FMF's placing mode shows the red copy
+        /// there. A refusal without one: at the aimed point.</summary>
+        public bool HasPosition;
+
         /// <summary>A refusal: <c>PlaceSpot.No("no room here")</c>.</summary>
         public static PlaceSpot No(string why) => new PlaceSpot { Refused = why ?? "not here" };
 
+        /// <summary>A refusal that says where it would have stood (FMF's placing mode shows it there in red).</summary>
+        public static PlaceSpot No(string why, Vector3 position, Quaternion rotation) =>
+            new PlaceSpot { Refused = why ?? "not here", Position = position, Rotation = rotation, HasPosition = true };
+
         /// <summary><paramref name="metres"/> in front of her at her feet's height, turned to face her (its +Z towards her).
-        /// <see cref="No"/> outside a stage.</summary>
+        /// <see cref="No(string)"/> outside a stage.</summary>
         public static PlaceSpot InFront(float metres)
         {
             var player = ExposureUnnoticed2.Object3D.Player.Scripts.PlayerController.Instance;

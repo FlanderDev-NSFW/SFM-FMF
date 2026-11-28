@@ -113,6 +113,7 @@ namespace FMF
                 Plugin.ShowNotice();
                 Ui.CostumeTab.Tick();
                 Ui.FmfScreen.Tick();
+                Ui.PlacingMode.Tick();
                 Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed
             }
             catch (Exception e) { Plugin.Fail("menu entry", e); }

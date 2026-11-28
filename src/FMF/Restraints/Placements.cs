@@ -71,16 +71,32 @@ namespace RestraintHub
 
         // --- the panel: place, pick up ---------------------------------------------------------------------------------------
 
-        /// <summary>Place one where its FindSpot says: null when placed, else why not.</summary>
-        internal static string Place(Placeable p)
+        /// <summary>Whether one more may be placed now (not counting the spot): null if so, else why not.</summary>
+        internal static string PreCheck(Placeable p)
         {
             if (_stage == null || PlayerController.Instance == null) return "not in a stage";
             if (p.UsedAt != null || (p.InUse != null && p.InUse.Worn)) return "she is in it";
             if (p._here.Count >= Math.Max(1, p.MaxPerMap))
                 return p.MaxPerMap <= 1 ? "there is one on this map already - pick it up first" : "there are " + p._here.Count + " on this map already";
+            return null;
+        }
+
+        /// <summary>Place one where its FindSpot says: null when placed, else why not.</summary>
+        internal static string Place(Placeable p)
+        {
+            string why = PreCheck(p);
+            if (why != null) return why;
             PlaceSpot spot;
             try { spot = p.FindSpot != null ? p.FindSpot() : PlaceSpot.InFront(1f); }
             catch (Exception e) { HubController.Fail(p.Id + ".FindSpot", e); return "it failed (see the log)"; }
+            return Place(p, spot);
+        }
+
+        /// <summary>Place one at a spot found before (FMF's placing mode: the previewed spot): null when placed, else why not.</summary>
+        internal static string Place(Placeable p, PlaceSpot spot)
+        {
+            string why = PreCheck(p);
+            if (why != null) return why;
             if (spot == null) return "not here";
             if (spot.Refused != null) return spot.Refused;
             var q = spot.Rotation.normalized;

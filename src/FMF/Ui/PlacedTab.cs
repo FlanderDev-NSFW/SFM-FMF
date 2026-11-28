@@ -13,10 +13,9 @@ namespace FMF.Ui
 {
     /// <summary>
     /// The Placed tab (UI plan 2026-11-27, the "Placed" mockup): the placed objects on this map (distance, in use, pick up), what
-    /// can be placed where she stands (each spot checked once when the tab opens and after every change - she can't move while the
-    /// screen is open, and the item mods log every check), the counts on the other maps, and the selected one's details. Placing
-    /// and picking up are the hub's (<see cref="Placements"/>): the object goes where its mod's <c>FindSpot</c> says, in front of her.
-    /// Not yet: the mockup's placing mode (an outline to turn and confirm).
+    /// can be placed now (the hub's pre-checks: on a map, not in use, the per-map limit), the counts on the other maps, and the
+    /// selected one's details. "Place" starts the placing mode (<see cref="PlacingMode"/>: a copy follows the cross in the view, green
+    /// or red, Enter places); picking up is the hub's (<see cref="Placements"/>).
     /// </summary>
     internal sealed class PlacedTab
     {
@@ -46,11 +45,11 @@ namespace FMF.Ui
             UiKit.Place(_others.rectTransform, 26, 734, ColW, 140);
             _others.enableWordWrapping = true;
 
-            var placeTitle = UiKit.Label(body, "PlaceTitle", "Place here", 30, UiKit.Text);
+            var placeTitle = UiKit.Label(body, "PlaceTitle", "Place", 30, UiKit.Text);
             UiKit.Place(placeTitle.rectTransform, ColW + 66, 18, 400, 44);
             _items = UiKit.Place(UiKit.Rect(body, "Items"), ColW + 60, 74, ColW, 700);
             Column(_items);
-            var note = UiKit.Label(body, "PlaceNote", "Placed in front of her, where she stands now. To use a spot elsewhere, close the menu, walk there and come back.", 15, UiKit.Muted, TextAlignmentOptions.TopLeft);
+            var note = UiKit.Label(body, "PlaceNote", "Place: the menu closes and a copy follows the cross in the view (tilt the view for nearer or farther) - outlined green where it fits, red where not. Enter places it, ← / → turn it, Backspace cancels.", 15, UiKit.Muted, TextAlignmentOptions.TopLeft);
             UiKit.Place(note.rectTransform, ColW + 66, 800, ColW - 20, 70);
             note.enableWordWrapping = true;
             var sep = UiKit.Place(UiKit.Rect(body, "Edge"), RightX - 10, 0, 1, 890);
@@ -108,15 +107,7 @@ namespace FMF.Ui
                 else if (p.UsedAt != null || (p.InUse != null && p.InUse.Worn)) why = "she is in one now";
                 else if (p.Here.Count >= Math.Max(1, p.MaxPerMap))
                     why = p.MaxPerMap <= 1 ? "there is one on this map already - pick it up first" : "this map has " + p.Here.Count + " already, the most it allows";
-                else
-                {
-                    try
-                    {
-                        var spot = p.FindSpot != null ? p.FindSpot() : PlaceSpot.InFront(1f);
-                        why = spot == null ? "not here" : spot.Refused;
-                    }
-                    catch (Exception e) { Plugin.Fail("placeable check " + p.Id, e); why = "the check failed (see the log)"; }
-                }
+                else why = null; // where it fits is shown by the placing mode's preview
                 _fit[p] = why;
             }
         }
@@ -133,9 +124,10 @@ namespace FMF.Ui
             }
             else if (_selected is Placeable p)
             {
-                string why = Placements.Place(p);
-                Say(why == null ? "Placed: " + p.Name + ". Close the menu and press F at it to use it." : "Can't place the " + p.Name + " here: " + why + ".");
-                if (why == null) _selected = p.Here.LastOrDefault() ?? (object)p;
+                // The placing mode: the screen closes, a preview follows her view, Enter places it there.
+                string why = PlacingMode.Start(p);
+                if (why == null) { FmfScreen.Close(); return; }
+                Say("Can't place the " + p.Name + ": " + why + ".");
             }
             CheckSpots();
             Redraw();
@@ -196,7 +188,7 @@ namespace FMF.Ui
             foreach (var p in Hub.Places)
             {
                 string why = _fit.TryGetValue(p, out var w) ? w : null;
-                Row(_items, "item " + p.Id, p, p.Name, why == null ? "Fits here" : "Not here: " + why, why == null ? UiKit.Text : UiKit.Warn, false);
+                Row(_items, "item " + p.Id, p, p.Name, why == null ? "Ready to place" : "Not now: " + why, why == null ? UiKit.Text : UiKit.Warn, false);
             }
             if (Hub.Places.Count == 0)
             {
@@ -249,16 +241,16 @@ namespace FMF.Ui
                 string why = _fit.TryGetValue(item, out var w) ? w : null;
                 _name.text = item.Name;
                 _sub.text = Limit(item);
-                _state.text = why == null ? "Fits where she stands." : "Not here: " + why + ".";
+                _state.text = why == null ? "Ready: \"Place\" shows where it would go as you look around." : "Not now: " + why + ".";
                 _state.color = why == null ? UiKit.Text : UiKit.Warn;
                 _info.text = item.InUse != null ? "Once placed, walk up to it and press F to get into it" + (item.InUse.Name == item.Name ? "." : " (" + item.InUse.Name + ").") : "";
-                _actionLabel.text = "Place here  (right click)";
+                _actionLabel.text = "Place  (right click)";
             }
             else
             {
                 _name.text = "Nothing selected";
                 _sub.text = _state.text = _info.text = "";
-                _actionLabel.text = "Place here  (right click)";
+                _actionLabel.text = "Place  (right click)";
             }
             if (!(_selected is Placeable)) _state.color = UiKit.Text;
         }
