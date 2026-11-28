@@ -71,6 +71,20 @@ namespace FMF
         /// <summary>Diagnostics: the registry's counts (<c>game get 'FMF.Plugin::ItemCounts'</c>).</summary>
         public static string ItemCounts => Items.Describe();
 
+        private static float _noticeAt = -1f;
+
+        /// <summary>The migration's line for the player, once she is in the stage after a load (the message line exists then).</summary>
+        internal static void ShowNotice()
+        {
+            if (ClLegacy.Notice == null) { _noticeAt = -1f; return; }
+            if (ExposureUnnoticed2.Object3D.Player.Scripts.PlayerController.Instance == null) return;
+            if (_noticeAt < 0f) { _noticeAt = UnityEngine.Time.unscaledTime + 3f; return; }
+            if (UnityEngine.Time.unscaledTime < _noticeAt) return;
+            SfmKit.Game.GameUi.Message(ClLegacy.Notice);
+            Logger.LogInfo("[SFM-ACCEPT] migration notice: " + ClLegacy.Notice);
+            ClLegacy.Notice = null;
+        }
+
         /// <summary>Diagnostics: the items of a slot or kind, e.g. <c>game call FMF.Plugin ItemList Top</c>.</summary>
         public static string ItemList(string what) => Items.List(what);
     }
@@ -94,6 +108,7 @@ namespace FMF
             {
                 Ui.MenuEntry.Tick();
                 Clothing.PackWatcher.Tick();
+                Plugin.ShowNotice();
                 Ui.CostumeTab.Tick();
                 Ui.FmfScreen.Tick();
                 Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed

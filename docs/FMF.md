@@ -809,3 +809,33 @@ table, as the config switch applies only when a save is set up):
 
 **Not checked:** a changed model (glb) and a texture file (only the material value was changed; both go through the same cache drop),
 a pack with proxy bones (the ring has none), Cosplay Loader packs (not watched), the message line on screen (only the log was read).
+
+## Release 1, D.3 - the migration's open cases (2026-11-28, L3)
+
+**Problem:** Cosplay Loader outfits the migration could not carry over (their packs missing or changed - a series whose counts don't
+match, or names that can't be ids) were taken out of the game's tables and only named in the log. Saving then lost them for good -
+a player who loaded once without a pack lost those items even after putting the pack back. The plan asked for a report in the UI too.
+
+**What** (`Logic/ClKept.cs`, tested; `ClLegacy.Migrate`, `Wardrobe`, `SettingsTab`, `Plugin.ShowNotice`):
+- What is not carried over is **kept** in the slot under `FMF.ClKept` (series, id, worn - every id of the series' gap, so the loader's
+  order stays complete) and **offered to the migration again on every load** together with the save file's ids. Once the right packs
+  are installed the series matches and the outfits are carried over (worn ones put on as before).
+- A **notice** once she is in the stage after a load: "FMF: 2 Cosplay Loader items kept from an earlier load carried over now; 17 ...
+  need packs that are missing or changed - kept for later (Settings > FMF)."
+- **Settings > FMF** shows "Cosplay Loader items kept for later: N" with the series, and "Forget them" (a second click confirms; gone
+  with the next save). A new game starts with none.
+- The two cases the notes left open (a pack the loader would have refused for deeper reasons, another mod that leaves ids in the save)
+  both show as a series whose counts don't match: reported and now kept, never mis-mapped.
+- Also: LiveReload's config text no longer contains "restart" (the Settings tab marked it "*").
+
+**Evidence** (second copy; its save holds 17 loader ids of packs it never had - GeneralHead 1, SuccubusCosplay 3, Glossy 13 - and the
+Chain / Pet Collar ids 170004 / 170005; saved with the game's own save, closing the closet):
+- Load: "NOT carried over ... - kept in the save for a later load" for the three series, the notice "17 Cosplay Loader items ...".
+  Saved: "save: ... 17 Cosplay Loader ids kept". Restarted, loaded that save (its tables no longer hold them): still 17 kept, notice again.
+- ChainCollar's pack moved away, the snapshot's save loaded: Sweater "the save has 2 ..., the installed packs 1 - kept", 19 kept, saved.
+  Pack put back, restarted, loaded: "carried over 170004 = cl/ChainCollar/ChainCollar, 170005 = cl/PetCollar/PetCollar", 17 kept, notice
+  "2 ... carried over now; 17 ... kept for later".
+- Settings > FMF: the row with "GeneralHead 1, SuccubusCosplay 3, Glossy 13" (screenshot); "Forget them" -> "Click again: forget them" ->
+  clicked; closet save; restarted and loaded: `ClLegacy.Kept.Count` 0, "nothing to migrate (save file: 188 costume ids)". (The log of
+  that session - the "forgotten" and "save" lines - was replaced by the relaunch's log before it was read; the result above is the check.)
+- 0 FMF errors. The second copy is back on its snapshot, both packs in place.

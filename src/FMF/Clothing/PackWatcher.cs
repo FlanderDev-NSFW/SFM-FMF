@@ -24,7 +24,7 @@ namespace FMF.Clothing
         public static void Init(ConfigFile config)
         {
             _enabled = config.Bind("Packs", "LiveReload", true,
-                "Reload an FMF pack while the game runs when its files change (for pack authors): models, textures and materials of its items; new items need a restart.");
+                "Reload an FMF pack while the game runs when its files change (for pack authors): models, textures and materials of its items; new items come with the next game start.");
         }
 
         public static void Tick()

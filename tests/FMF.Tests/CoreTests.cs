@@ -151,6 +151,21 @@ namespace FMF.Tests
             var before = new Dictionary<string, FMF.Logic.Packs.FolderStamp> { ["a"] = stampA, ["b"] = new FMF.Logic.Packs.FolderStamp(1, 50), ["gone"] = new FMF.Logic.Packs.FolderStamp(1, 1) };
             var after = new Dictionary<string, FMF.Logic.Packs.FolderStamp> { ["a"] = new FMF.Logic.Packs.FolderStamp(2, 301), ["b"] = new FMF.Logic.Packs.FolderStamp(1, 50), ["new"] = new FMF.Logic.Packs.FolderStamp(3, 9) };
             Check(FMF.Logic.Packs.PackChanges.Changed(before, after).SequenceEqual(new[] { "a", "gone", "new" }), "changed: a newer file, a folder gone, a new folder; an untouched one not");
+
+            // Cosplay Loader outfits kept for a later load
+            var kept = new FMF.Logic.ClKept();
+            kept.Add(17, 170005, true);
+            kept.Add(17, 170004, false);
+            kept.Add(9, 90009, false);
+            var keptBack = FMF.Logic.ClKept.Parse(kept.Serialize() + "garbage\n1\tx\t1\n", out int keptSkipped);
+            Check(keptBack.Count == 3 && keptSkipped == 2 && keptBack.Worn(170005) && !keptBack.Worn(170004)
+                  && keptBack.BySeries().SequenceEqual(new[] { (9, 1), (17, 2) }), "kept ids survive the save key, broken lines skipped");
+            Check(FMF.Logic.ClKept.Merge(new[] { 170004, 30001 }, keptBack).OrderBy(x => x).SequenceEqual(new[] { 30001, 90009, 170004, 170005 }),
+                "the migration gets the save's ids and the kept ones, each once");
+            var gaps = new[] { new FMF.Logic.ClMigration.Gap { Series = 17, Uids = new List<int> { 170004, 170005 }, Reason = "x" } };
+            var keptNext = FMF.Logic.ClKept.FromGaps(gaps, uid => uid == 170005);
+            Check(keptNext.Count == 2 && keptNext.Worn(170005) && !keptNext.Worn(170004) && FMF.Logic.ClKept.FromGaps(null, _ => false).Count == 0,
+                "what is still not carried over is kept again, with what was worn");
         }
 
         private static string FindUp(string relative)

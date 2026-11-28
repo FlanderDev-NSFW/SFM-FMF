@@ -263,6 +263,7 @@ namespace FMF.Ui
             }
             _title.text = sel.Name;
             _file.text = sel.File + " · saved at once · * may need a restart";
+            if (sel.Name == "FMF") KeptRow();
             string section = null;
             int n = 0;
             foreach (var e in Entries(sel.Config))
@@ -278,6 +279,40 @@ namespace FMF.Ui
                 catch (Exception ex) { Plugin.Fail("settings row " + e.Definition, ex); }
             }
             Status = sel.Name + ": " + n + " settings" + (_capturing != null ? ", capturing " + _capturing.Definition.Key : "");
+        }
+
+        private bool _forgetArmed;
+
+        /// <summary>FMF's page: the Cosplay Loader items of this save kept for a later load (missing or changed packs), and a way to drop them.</summary>
+        private void KeptRow()
+        {
+            var kept = Clothing.ClLegacy.Kept;
+            var head = UiKit.Label(_rows, "Section Kept", "THIS SAVE", 15, UiKit.Muted);
+            head.rectTransform.sizeDelta = new Vector2(RowW, 34);
+            head.alignment = TextAlignmentOptions.BottomLeft;
+            var row = UiKit.Rect(_rows, "Kept");
+            row.sizeDelta = new Vector2(RowW, 92);
+            UiKit.Fill(row, new Color(0.16f, 0.20f, 0.30f, 0.4f));
+            var name = UiKit.Label(row, "Name", "Cosplay Loader items kept for later: " + kept.Count, 19, kept.Count > 0 ? UiKit.Warn : UiKit.Text);
+            UiKit.Place(name.rectTransform, 18, 8, RowW - 480, 30);
+            string where = string.Join(", ", kept.BySeries().Select(s => ((ExposureUnnoticed2.Master.Cosplay.CosplayType)s.Series) + " " + s.Count));
+            var d = UiKit.Label(row, "Desc", kept.Count == 0 ? "Nothing waiting: every Cosplay Loader item of this save was carried over (or it had none)."
+                : "Their packs are missing or changed (" + where + "). They stay in the save and are carried over on a load once the right packs are in BepInEx/plugins/ModCosplays.", 14, UiKit.Muted, TextAlignmentOptions.TopLeft);
+            UiKit.Place(d.rectTransform, 18, 40, RowW - 480, 48);
+            d.enableWordWrapping = true;
+            if (kept.Count == 0) return;
+            var b = UiKit.TextButton(row, "Forget", _forgetArmed ? "Click again: forget them" : "Forget them", 16, UiKit.KeyBack, UiKit.Text, () =>
+            {
+                if (!_forgetArmed) { _forgetArmed = true; Say("They are gone from this save once it is saved next. Click again to forget them."); Redraw(); return; }
+                _forgetArmed = false;
+                int n = kept.Count;
+                kept.Clear();
+                Plugin.Logger.LogInfo("[SFM-ACCEPT] migration: " + n + " kept Cosplay Loader ids forgotten (gone with the next save)");
+                Say(n + " kept items forgotten - gone from this save when it is saved next.");
+                Redraw();
+            }, out _);
+            UiKit.Place(b.GetComponent<RectTransform>(), RowW - 440, 24, 340, 44);
+            UiKit.Frame(b.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);
         }
 
         /// <summary>Every mod's settings whose mod, section, key or description has all the search's words, grouped by mod.</summary>

@@ -18,6 +18,7 @@ namespace FMF.Clothing
     {
         public const string SaveKey = "FMF.Worn";
         public const string OwnedKey = "FMF.Owned";
+        public const string ClKeptKey = "FMF.ClKept";
 
         public static WornSet Worn = new WornSet();
         /// <summary>FMF items bought in the Online Shop (priced items only; free items are always owned). Same format as the worn set.</summary>
@@ -50,7 +51,9 @@ namespace FMF.Clothing
                 Worn = WornSet.Parse(SaveRapper.Load(SaveKey, ""), out int skipped);
                 Owned = WornSet.Parse(SaveRapper.Load(OwnedKey, ""), out int skippedOwned);
                 skipped += skippedOwned;
-                ClLegacy.Migrate(Worn);
+                var kept = ClKept.Parse(SaveRapper.Load(ClKeptKey, ""), out int skippedKept);
+                skipped += skippedKept;
+                ClLegacy.Migrate(Worn, kept);
                 _owner = GameState.GameStateData == null ? IntPtr.Zero : GameState.GameStateData.Pointer;
                 _toTable = true;
                 LastLoad = Worn.Count + " worn (" + string.Join(", ", Worn.Ids) + "), " + Owned.Count + " bought (" + string.Join(", ", Owned.Ids) + ")" + (skipped > 0 ? ", " + skipped + " invalid lines skipped" : "") + ", path=" + SaveRapper.currentDataPath;
@@ -67,7 +70,8 @@ namespace FMF.Clothing
                 if (IsSystemSave() || GameState.GameStateData == null) return;
                 SaveRapper.Save(SaveKey, Worn.Serialize());
                 SaveRapper.Save(OwnedKey, Owned.Serialize());
-                LastSave = Worn.Count + " worn (" + string.Join(", ", Worn.Ids) + "), " + Owned.Count + " bought, path=" + SaveRapper.currentDataPath;
+                SaveRapper.Save(ClKeptKey, ClLegacy.Kept.Serialize());
+                LastSave = Worn.Count + " worn (" + string.Join(", ", Worn.Ids) + "), " + Owned.Count + " bought, " + ClLegacy.Kept.Count + " Cosplay Loader ids kept, path=" + SaveRapper.currentDataPath;
                 Plugin.Logger.LogInfo("[SFM-ACCEPT] save: " + LastSave);
             }
             catch (Exception e) { Plugin.Fail("wardrobe: save", e); }
@@ -127,6 +131,7 @@ namespace FMF.Clothing
             _owner = data;
             Worn = new WornSet();
             Owned = new WornSet();
+            ClLegacy.Kept = new ClKept();
             _toTable = true; // a new game made keys for every record: take the unbought ones away again
         }
 
