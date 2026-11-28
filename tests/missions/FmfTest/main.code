@@ -1,0 +1,104 @@
+# FmfTest - test harness for FMF's Custom Missions v2 clothing functions (not for players).
+# Commands are files: create  cmd/<number> <command>.txt  in this folder (any content); each new file runs once, in name order.
+# Item ids are written with "~" for "/" (game~Cow~1 = game/Cow/1). Results and FMF_On* events go to the BepInEx log as lines
+# starting with [FmfTest].
+# Commands: info | clothing [SLOT] | equipped | isequipped ID | owned ID | name ID | slot ID | can ID | equip ID | unequip ID | lasterror
+
+fm_seen = CreateList()
+fm_main = CreateThread("fm_main")
+
+fm_main:
+	# Commands from an earlier session are not run again.
+	fm_seen = GetFiles("cmd")
+	Log(Format("[FmfTest] start, functions {0}, api {1}, {2} old commands skipped", FunctionExists("FMF_Equip"), FMF_ApiVersion(), fm_seen.Count()))
+	fm_poll = CreateListener("fm_poll")
+	fm_ev1 = CreateEventListener("fm_on_event", "FMF_OnEquip")
+	fm_ev2 = CreateEventListener("fm_on_event", "FMF_OnUnequip")
+
+fm_poll:
+	files = GetFiles("cmd")
+	i = 0
+	while i < files.Count()
+		f = files[i]
+		i += 1
+		if !fm_seen.Contains(f)
+			fm_seen.Insert(f)
+			name = f
+			cut = Find("cmd", name)
+			if cut >= 0
+				name = SubString(name, start=cut+4)
+			if Length(name) > 4
+				name = SubString(name, end=Length(name)-5)
+			fm_run(line=name)
+
+fm_on_event:
+	Log(Format("[FmfTest] event {0} id={1} name={2} by={3}", _eventname, _eventdata.id, _eventdata.name, _eventdata.by))
+
+fm_run:
+	w = fm_split(text=line)
+	# w[0] is the number
+	op = w[1]
+	id = ""
+	if w.Count() > 2
+		id = fm_slashes(text=w[2])
+	r = "?"
+	if op == "info"
+		r = "api " + FMF_ApiVersion() + ", " + FMF_Clothing().Count() + " items, equipped " + fm_show(v=FMF_Equipped())
+	elseif op == "clothing"
+		if w.Count() > 2
+			r = fm_show(v=FMF_Clothing(w[2]))
+		else
+			r = FMF_Clothing().Count() + " items"
+	elseif op == "equipped"
+		r = fm_show(v=FMF_Equipped())
+	elseif op == "isequipped"
+		r = FMF_IsEquipped(id)
+	elseif op == "owned"
+		r = FMF_IsOwned(id)
+	elseif op == "name"
+		r = FMF_Name(id)
+	elseif op == "slot"
+		r = FMF_Slot(id)
+	elseif op == "can"
+		r = FMF_CanEquip(id)
+	elseif op == "equip"
+		r = FMF_Equip(id)
+	elseif op == "unequip"
+		r = FMF_Unequip(id)
+	elseif op == "lasterror"
+		r = FMF_LastError()
+	Log(Format("[FmfTest] {0} -> {1} (error: '{2}')", line, r, FMF_LastError()))
+
+fm_split:
+	_result = CreateList()
+	rest = text
+	pos = Find(" ", rest)
+	while pos >= 0
+		if pos > 0
+			_result.Insert(SubString(rest, end=pos-1))
+		rest = SubString(rest, start=pos+1)
+		pos = Find(" ", rest)
+	if Length(rest) > 0
+		_result.Insert(rest)
+
+fm_slashes:
+	_result = ""
+	rest = text
+	pos = Find("~", rest)
+	while pos >= 0
+		if pos > 0
+			_result = _result + SubString(rest, end=pos-1)
+		_result = _result + "/"
+		rest = SubString(rest, start=pos+1)
+		pos = Find("~", rest)
+	_result = _result + rest
+
+fm_show:
+	_result = "["
+	j = 0
+	while j < v.Count()
+		if j > 0
+			_result = _result + ","
+		_result = _result + v[j]
+		j += 1
+	_result = _result + "]"

@@ -137,6 +137,13 @@ namespace FMF.Tests
                   && op2.Contains("newer") && Outfit.Parse("nope", out var op3) == null && op3.StartsWith("not valid"), "other cards, newer formats and broken files are refused, saying why");
             Check(Outfit.NextTitle(new[] { "Outfit 1", "outfit 2", "Night walk" }) == "Outfit 3" && Outfit.FileName("Night/walk: 2?") == "Night_walk_ 2_.json" && Outfit.FileName("  ") == "outfit.json",
                 "new titles count up; file names are safe");
+
+            // Equip / unequip events
+            var (onNow, offNow) = WornDiff.Changes(new[] { "game/Cow/1", "cl/PetCollar/PetCollar" }, new[] { "GAME/cow/1", "game/Sweater/0", "game/Bunny/2" });
+            Check(onNow.SequenceEqual(new[] { "game/Bunny/2", "game/Sweater/0" }) && offNow.SequenceEqual(new[] { "cl/PetCollar/PetCollar" }),
+                "equipped / unequipped between two snapshots, ignoring case, sorted");
+            var (none1, none2) = WornDiff.Changes(null, null);
+            Check(none1.Count == 0 && none2.Count == 0, "no snapshots: no changes");
         }
 
         private static string FindUp(string relative)

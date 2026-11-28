@@ -46,6 +46,7 @@ namespace FMF
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
             RestraintHub.HubHost.Start(this);
+            Clothing.ClothingMissions.Init(); // after the hub connected to Custom Missions v2
             Logger.LogInfo("[SFM-ACCEPT] load: " + PluginName + " " + PluginVersion + " ready (" + CostumeRecords.Items.Count + " clothing items)");
         }
 
@@ -93,6 +94,7 @@ namespace FMF
                 Ui.MenuEntry.Tick();
                 Ui.CostumeTab.Tick();
                 Ui.FmfScreen.Tick();
+                Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed
             }
             catch (Exception e) { Plugin.Fail("menu entry", e); }
         }

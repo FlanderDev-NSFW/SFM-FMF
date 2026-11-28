@@ -762,3 +762,28 @@ shirts in their colours. 69 game icons cached after two categories. 0 FMF errors
 **Gaps:** "Rubber Suit" (`RubberSuitDummy`, an empty object - the game draws it some other way) keeps the slot name; "Suit" (JumpSuit,
 a cut-out material its option code sets up) is nearly invisible; the general "Necktie" (under an object with its own Animator, next
 to a shirt mesh) came out empty. Dark parts are hard to see on the dark card. Icons show her current pose (taken when first drawn).
+
+## Release 1, D.1 - clothing in Custom Missions (2026-11-28, L3)
+
+**What** (`Clothing/ClothingMissions.cs`, authors' reference `docs/Missions.md`): functions `FMF_ApiVersion`, `FMF_Clothing([slot])`,
+`FMF_Equipped`, `FMF_IsEquipped`, `FMF_IsOwned`, `FMF_Name`, `FMF_Slot`, `FMF_CanEquip`, `FMF_Equip`, `FMF_Unequip`, `FMF_LastError`
+and events `FMF_OnEquip` / `FMF_OnUnequip` (`id`, `name`, `by` = the mission or "player"), registered through the hub's
+connection to Custom Missions v2 (`Missions.Cm`). The rules are the Wardrobe's (owned only, the coat rule; unequip always).
+Events come from comparing the equipped set (`Logic/Core/WornDiff`, tested) every frame in game - not for 3 s after a load or a
+new stage, and not while FMF's screen is open; the check runs after the screen's tick, so a preview the screen undoes in the frame
+it notices its close is never seen.
+- Found: run before the screen's tick, a preview + Escape fired `FMF_OnEquip` and then `FMF_OnUnequip` (the screen undid the preview
+  one frame later). Fixed by the order and by checking the screen's own status.
+
+**Evidence** (second copy, test mission `tests/missions/FmfTest` installed for the run and removed after):
+- "clothing functions FMF_* registered (API 1)"; the mission: `FunctionExists("FMF_Equip")` True, API 1; `info` -> 192 items, equipped
+  Choker + Panties; `clothing Neck` the neck items; `name` / `slot` / `owned` / `can` of the Bell Collar -> Bell Collar, Neck, True, True.
+- `equip game/Cow/1` -> True, the event "FMF_OnEquip id=game/Cow/1 name=Bell Collar by=FmfTest"; again -> False "Bell Collar is equipped
+  already"; Suit A's shirt at 2.6 m from the coat -> False "You need to be near the coat to wear casual clothes."; an unknown id ->
+  "no clothing item ..."; the unbought Test Ring -> "Test Ring is not owned (120 RP in the PC Online Shop)"; slot "Elbow" -> the
+  list of slots; `unequip` -> True + "FMF_OnUnequip ... by=FmfTest"; again -> "not equipped".
+- Player: Bell Collar previewed in the Wardrobe + Escape -> no event (after the fix); previewed + Enter -> one "FMF_OnEquip ... by=player"
+  when the screen closed. Loading the save fired nothing. 0 FMF errors.
+
+**Not checked:** a pack item equipped by a mission (none owned on that save), two missions at once, an event listener in a mission the
+player switches off.
