@@ -81,6 +81,31 @@ namespace FMF.Clothing
             Status = _objects.Count + " objects";
         }
 
+        /// <summary>
+        /// Live reload: what the item draws is thrown away (its drawing under the body object and the proxy bones it added under her
+        /// bones, named "FMF &lt;id&gt; ...") and built again - at once if she wears it, else when she next does.
+        /// </summary>
+        public static void Rebuild(string itemId)
+        {
+            _built.Remove(itemId);
+            if (!_objects.TryGetValue(itemId, out var go) || go == null) return;
+            for (int i = go.transform.childCount - 1; i >= 0; i--)
+            {
+                var child = go.transform.GetChild(i).gameObject;
+                child.SetActive(false);
+                UnityEngine.Object.Destroy(child);
+            }
+            var avatar = go.GetComponentInParent<Animator>();
+            if (avatar == null) return;
+            string prefix = "FMF " + itemId + " ";
+            foreach (var t in avatar.GetComponentsInChildren<Transform>(true))
+                if (t != null && t.name.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    t.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(t.gameObject);
+                }
+        }
+
         public static bool Shown(ClothingItem item) => _objects.TryGetValue(item.Id, out var go) && go != null && go.activeSelf;
 
         /// <summary>The object exists (the game may switch it); before that the game's calls for this number are skipped.</summary>

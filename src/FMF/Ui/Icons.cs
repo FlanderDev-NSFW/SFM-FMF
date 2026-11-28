@@ -151,6 +151,18 @@ namespace FMF.Ui
             }
         }
 
+        /// <summary>Live reload: the item's icon is made again when next asked for (memory and disk cache dropped).</summary>
+        public static void Forget(string itemId)
+        {
+            _loaded.Remove(itemId);
+            try
+            {
+                string file = Path.Combine(Folder, Sanitize(itemId) + ".png");
+                if (File.Exists(file)) File.Delete(file);
+            }
+            catch (Exception e) { Plugin.Logger.LogWarning("icon: " + itemId + " cache not removed: " + e.Message); }
+        }
+
         private static string Sanitize(string id)
         {
             var chars = id.ToCharArray();

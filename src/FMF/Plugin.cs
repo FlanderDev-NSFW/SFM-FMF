@@ -35,6 +35,7 @@ namespace FMF
             Wardrobe.EverythingAvailable = Config.Bind("Items", "EverythingAvailable", false,
                 "Every FMF item is owned from the start (priced items are otherwise bought in the PC Online Shop).").Value;
             Spike.SpikeItems.Register();
+            Clothing.PackWatcher.Init(Config);
             try { Clothing.PackLoader.Register(); }
             catch (Exception e) { Logger.LogError("packs failed: " + e); }
             var harmony = new Harmony(PluginGuid);
@@ -92,6 +93,7 @@ namespace FMF
             try
             {
                 Ui.MenuEntry.Tick();
+                Clothing.PackWatcher.Tick();
                 Ui.CostumeTab.Tick();
                 Ui.FmfScreen.Tick();
                 Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed

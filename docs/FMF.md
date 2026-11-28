@@ -787,3 +787,25 @@ it notices its close is never seen.
 
 **Not checked:** a pack item equipped by a mission (none owned on that save), two missions at once, an event listener in a mission the
 player switches off.
+
+## Release 1, D.2 - live reload of packs (2026-11-28, L3)
+
+**What** (`Clothing/PackWatcher.cs`, `PackLoader.Reload`, `Logic/Packs/PackChanges` (tested)): once a second each pack folder's stamp
+(file count, newest write); a changed folder is reloaded when it stayed the same for one more look. `Reload` reads and checks the pack
+again (problems logged), gives each item loaded at the start its new version (the records' `Build` reads `PackLoader`'s current
+item), drops the pack's models and textures from `GlbDrawing`'s caches (`Forget`), the item's icon (`Icons.Forget`, memory and disk),
+and its drawing (`BodyObjects.Rebuild`: the drawing under the body object and its proxy bones under her bones) - built again at once
+when she wears it. New / removed items, a new pack, and record data (name, description, slot, series, covers, price / rank, bonuses)
+are named "after a restart". The line goes to the log and the game's message line. Config `Packs.LiveReload` (on); authors' text in
+`PackFormat.md`.
+
+**Evidence** (second copy; the pack folder and the config backed up and put back; the test ring given to the save through the game's
+table, as the config switch applies only when a save is set up):
+- The ring equipped for good; close-up on her neck: red-orange band (`_Color` 1, 0.35, 0.2). `_Color` -> 0.2, 0.6, 1 in `pack.json`
+  while the game ran -> "pack 'FMF test pack' reloaded: 1 item updated, 2 errors, 3 warnings (see the log)", "drawn: fmf.test/ring"
+  again, the band dark (the reddish texture tinted blue); -> 1, 1, 1 -> the band the texture's own orange (screenshots). One drawing
+  object afterwards (`game find "FMF draw"`), at the same offset from her neck.
+- `price` 120 -> 150 -> "...; after a restart: fmf.test/ring (price / rank)". 0 FMF errors.
+
+**Not checked:** a changed model (glb) and a texture file (only the material value was changed; both go through the same cache drop),
+a pack with proxy bones (the ring has none), Cosplay Loader packs (not watched), the message line on screen (only the log was read).

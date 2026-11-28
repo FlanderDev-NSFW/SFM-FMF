@@ -125,3 +125,15 @@ FMF checks every pack when the game starts and writes each problem to `BepInEx/L
 Errors: a missing or unreadable file, a model FMF cannot draw (with the glTF reason), no joint named like her bones, an unknown slot,
 series or body part, a negative price, a path outside the pack, a texture that is not PNG / JPEG, an id used twice. Warnings: a
 missing name, version, license or material, a guessed slot, a field FMF does not know (often a typo).
+
+## Live reload
+
+While the game runs, FMF looks at the pack folders once a second. When a pack's files change (saved, added, removed), it waits until
+they have stayed the same for a second, reads the pack again and shows "FMF: pack '...' reloaded" in the game's message line, with
+the problems in the log as at the start:
+
+- **Applied at once:** an item's model, textures and material. If she wears it, it is rebuilt on her; its icon is made again.
+- **After a restart:** new or removed items, a new pack folder, and changes to an item's name, description, slot, coverage, price,
+  rank or bonuses (they are part of the game's costume record, which is made at the start). The message names them.
+
+Turn it off with `Packs.LiveReload = false` in `BepInEx/config/FlanderDev.SFM.FMF.cfg`.

@@ -144,6 +144,13 @@ namespace FMF.Tests
                 "equipped / unequipped between two snapshots, ignoring case, sorted");
             var (none1, none2) = WornDiff.Changes(null, null);
             Check(none1.Count == 0 && none2.Count == 0, "no snapshots: no changes");
+
+            // Live reload: changed pack folders
+            var stampA = FMF.Logic.Packs.PackChanges.Stamp(new[] { ("a/pack.json", 100L), ("a/m.glb", 300L) });
+            Check(stampA.Files == 2 && stampA.Newest == 300, "a folder's stamp: file count and the newest write");
+            var before = new Dictionary<string, FMF.Logic.Packs.FolderStamp> { ["a"] = stampA, ["b"] = new FMF.Logic.Packs.FolderStamp(1, 50), ["gone"] = new FMF.Logic.Packs.FolderStamp(1, 1) };
+            var after = new Dictionary<string, FMF.Logic.Packs.FolderStamp> { ["a"] = new FMF.Logic.Packs.FolderStamp(2, 301), ["b"] = new FMF.Logic.Packs.FolderStamp(1, 50), ["new"] = new FMF.Logic.Packs.FolderStamp(3, 9) };
+            Check(FMF.Logic.Packs.PackChanges.Changed(before, after).SequenceEqual(new[] { "a", "gone", "new" }), "changed: a newer file, a folder gone, a new folder; an untouched one not");
         }
 
         private static string FindUp(string relative)

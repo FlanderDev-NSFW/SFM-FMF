@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using BepInEx;
 using ExposureUnnoticed2.Object3D.Player.Scripts;
 using FMF.Logic;
@@ -238,6 +239,15 @@ namespace FMF.Clothing
             Status = "failed " + outfit.ItemId;
             Plugin.Logger.LogWarning("[SFM-ACCEPT] drawn: " + outfit.ItemId + " not drawn: " + why);
             return null;
+        }
+
+        /// <summary>Live reload: models and textures read from under <paramref name="folder"/> are read again next time. (The old
+        /// textures stay alive while drawings built before use them.)</summary>
+        public static void Forget(string folder)
+        {
+            string prefix = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            foreach (var key in _models.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList()) _models.Remove(key);
+            foreach (var key in _textures.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList()) _textures.Remove(key);
         }
 
         private static Model Load(string glbPath)
