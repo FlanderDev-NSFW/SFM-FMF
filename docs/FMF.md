@@ -839,3 +839,30 @@ Chain / Pet Collar ids 170004 / 170005; saved with the game's own save, closing 
   clicked; closet save; restarted and loaded: `ClLegacy.Kept.Count` 0, "nothing to migrate (save file: 188 costume ids)". (The log of
   that session - the "forgotten" and "save" lines - was replaced by the relaunch's log before it was read; the result above is the check.)
 - 0 FMF errors. The second copy is back on its snapshot, both packs in place.
+
+## Release 1, D.4 - the package (2026-11-28, L3)
+
+**What:**
+- **The zip** (`sfmdev package FMF` and CI's `build/ci.py package`, now the same): `BepInEx/plugins/FMF/` (FMF.dll, README.md, LICENSE.txt,
+  `Packs/README.txt` - a pointer for pack authors) and `BepInEx/plugins/RestraintHub/` (RestraintHub.dll 2.5.0, its API docs, LICENSE.txt and a
+  README saying the folder is part of FMF now - it replaces the old hub's README on install). The phone app's icon is gone.
+- **CI could not have released FMF** (found here): `ci.py` wanted exactly one project in `src/` (FMF has FMF and RestraintHub) and packaged
+  only the mod's own folder - a release would have shipped without RestraintHub. Fixed in the kit's template (`templates/ModRepo/build/ci.py`,
+  synced): the mod is the project no other `src` project references; the projects it references in `src/` are packaged as their own plugin
+  folders (DLL, XML docs, assets, licence). `sfmdev package` now also copies a shipped project's `assets` (as `deploy` did). Single-project
+  repos (SpreaderBar, Binders, ShockCollar) resolve as before.
+- **Cosplay Loader installed:** a warning in the log at the start and the notice after every load: "FMF: Cosplay Loader is installed - FMF
+  replaces it. Remove BepInEx\plugins\SFMCosplayLoaderMod.dll (keep the ModCosplays and ModMaterials folders: FMF reads them). Until then its
+  outfits are left to it." (`ClLegacy.RemoveLoaderText`).
+- **Player README** (`README.md`): what FMF replaces, install (and removing Cosplay Loader's DLL), the tabs, the game's rules, settings, saves,
+  packs, missions.
+
+**Evidence** (second copy; its plugin folders backed up and put back):
+- Install as a player: RestraintHub 2.3.2's released zip extracted (its folder: README.md, phone-icon.png ...), then FMF's zip over it ->
+  the folder has RestraintHub 2.5.0 and FMF's README (the old phone-icon.png stays, said in the README). Started: "Loading [RestraintHub
+  2.5.0]", FMF 0.1.0 ready, the restraint mods load, U opens FMF; no FMF or hub errors (the copy's known Unity type-load lines and CollarAsset
+  needing Cosplay Loader).
+- Cosplay Loader's DLL put into `plugins` for one start: the warning and the notice above, its packs left to it, 0 FMF errors. (The notice on
+  screen was not caught in the screenshot; the log has it.)
+- `python build/ci.py package` in mods/FMF -> the same 8 files as `sfmdev package FMF`; `mod_name` / `shipped_projects` on SpreaderBar,
+  Binders, ShockCollar -> themselves, nothing shipped. `selftest` green after the sfmdev change.

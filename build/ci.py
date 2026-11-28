@@ -27,9 +27,17 @@ HUB_REPO = OWNER + "/SFM-RestraintHub"
 
 
 def mod_name():
+    """The repository's mod: its one src/<Mod>/<Mod>.csproj, or - when it also has plugins it ships (FMF ships RestraintHub's API)
+    - the one project that no other project in src/ references."""
     mods = [d for d in os.listdir(os.path.join(ROOT, "src")) if os.path.isfile(os.path.join(ROOT, "src", d, d + ".csproj"))]
+    if len(mods) > 1:
+        referenced = set()
+        for m in mods:
+            for inc in re.findall(r'<ProjectReference\s+Include\s*=\s*"([^"]+)"', csproj(m), re.I):
+                referenced.add(os.path.splitext(os.path.basename(inc.replace("\\", "/")))[0])
+        mods = [m for m in mods if m not in referenced]
     if len(mods) != 1:
-        sys.exit("expected exactly one src/<Mod>/<Mod>.csproj, found: %s" % mods)
+        sys.exit("expected one src/<Mod>/<Mod>.csproj that no other project references, found: %s" % mods)
     return mods[0]
 
 
@@ -129,34 +137,55 @@ def zip_name(mod, ver):
     return "%s-%s.zip" % (mod, tag[1:])
 
 
+def shipped_projects(mod):
+    """Plugins the mod ships itself: its project references inside src/ (e.g. FMF ships RestraintHub's API plugin)."""
+    names = []
+    for inc in re.findall(r'<ProjectReference\s+Include\s*=\s*"([^"]+)"', csproj(mod), re.I):
+        path = os.path.normpath(os.path.join(ROOT, "src", mod, inc.replace("\\", "/")))
+        if os.path.isfile(path) and os.path.dirname(os.path.dirname(path)) == os.path.join(ROOT, "src"):
+            names.append(os.path.splitext(os.path.basename(path))[0])
+    return names
+
+
+def plugin_files(name, readme):
+    """One plugin folder's files: DLL, its XML docs, its assets (not the embedded ones), README (main mod), licences."""
+    bin_dir = os.path.join(ROOT, "src", name, "bin", "Release", "net6.0")
+    files = {name + ".dll": os.path.join(bin_dir, name + ".dll")}
+    if os.path.isfile(os.path.join(bin_dir, name + ".xml")):
+        files[name + ".xml"] = os.path.join(bin_dir, name + ".xml")  # API docs for modders (RestraintHub)
+    assets = os.path.join(ROOT, "src", name, "assets")
+    embedded = embedded_names(name)
+    for path in glob.glob(os.path.join(assets, "**", "*"), recursive=True):
+        base = os.path.basename(path)
+        if os.path.isfile(path) and base != ".gitkeep" and base not in embedded:
+            files[os.path.relpath(path, assets).replace("\\", "/")] = path
+    if readme:
+        files["README.md"] = os.path.join(ROOT, "README.md")
+    files["LICENSE.txt"] = os.path.join(ROOT, "LICENSE")
+    if readme and os.path.isfile(os.path.join(ROOT, "LICENSE-MODELS")):
+        files["LICENSE-MODELS.txt"] = os.path.join(ROOT, "LICENSE-MODELS")
+    return files
+
+
 def cmd_package():
     mod = mod_name()
     ver = version(mod)
-    bin_dir = os.path.join(ROOT, "src", mod, "bin", "Release", "net6.0")
-    files = {mod + ".dll": os.path.join(bin_dir, mod + ".dll")}
-    if os.path.isfile(os.path.join(bin_dir, mod + ".xml")):
-        files[mod + ".xml"] = os.path.join(bin_dir, mod + ".xml")  # API docs for modders (RestraintHub)
-    assets = os.path.join(ROOT, "src", mod, "assets")
-    embedded = embedded_names(mod)
-    for path in glob.glob(os.path.join(assets, "**", "*"), recursive=True):
-        name = os.path.basename(path)
-        if os.path.isfile(path) and name != ".gitkeep" and name not in embedded:
-            files[os.path.relpath(path, assets).replace("\\", "/")] = path
-    files["README.md"] = os.path.join(ROOT, "README.md")
-    files["LICENSE.txt"] = os.path.join(ROOT, "LICENSE")
-    if os.path.isfile(os.path.join(ROOT, "LICENSE-MODELS")):
-        files["LICENSE-MODELS.txt"] = os.path.join(ROOT, "LICENSE-MODELS")
-    bad = [n for n in files if re.match(r"^(GameAssembly|UnityPlayer|Assembly-CSharp|Il2Cpp|BepInEx|0Harmony|MonoMod)", os.path.basename(n))]
+    folders = {mod: plugin_files(mod, True)}
+    for name in shipped_projects(mod):
+        folders[name] = plugin_files(name, False)
+        print("with " + name + " (shipped with " + mod + ")")
+    bad = [n for f in folders.values() for n in f if re.match(r"^(GameAssembly|UnityPlayer|Assembly-CSharp|Il2Cpp|BepInEx|0Harmony|MonoMod)", os.path.basename(n))]
     if bad:
         sys.exit("refusing to package game / loader binaries: %s" % bad)
     dist = os.path.join(ROOT, "dist")
     os.makedirs(dist, exist_ok=True)
     zip_path = os.path.join(dist, zip_name(mod, ver))
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-        for rel, src in sorted(files.items()):
-            if not os.path.isfile(src):
-                sys.exit("missing for the package: " + src)
-            z.write(src, "BepInEx/plugins/%s/%s" % (mod, rel))
+        for folder, files in sorted(folders.items()):
+            for rel, src in sorted(files.items()):
+                if not os.path.isfile(src):
+                    sys.exit("missing for the package: " + src)
+                z.write(src, "BepInEx/plugins/%s/%s" % (folder, rel))
     print(zip_path)
     with zipfile.ZipFile(zip_path) as z:
         for info in z.infolist():

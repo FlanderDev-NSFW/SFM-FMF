@@ -35,6 +35,18 @@ namespace FMF.Clothing
 
         public static bool Installed => IL2CPPChainloader.Instance.Plugins.ContainsKey(Guid);
 
+        /// <summary>FMF replaces Cosplay Loader (plan: "the package tells the player to remove Cosplay Loader"): with it installed, FMF
+        /// leaves its outfits to it; this line says which file to remove. Null when it is not installed.</summary>
+        public static string RemoveLoaderText()
+        {
+            if (!IL2CPPChainloader.Instance.Plugins.TryGetValue(Guid, out var info)) return null;
+            string file = null;
+            try { file = string.IsNullOrEmpty(info.Location) ? null : Path.GetRelativePath(Paths.GameRootPath, info.Location); }
+            catch { }
+            return "FMF: Cosplay Loader is installed - FMF replaces it. Remove " + (file ?? "its DLL from BepInEx/plugins")
+                   + " (keep the ModCosplays and ModMaterials folders: FMF reads them). Until then its outfits are left to it.";
+        }
+
         public static string Root => Path.Combine(Paths.PluginPath, "ModCosplays");
 
         /// <summary>Cosplay Loader's outfits in its order (scanned once).</summary>
@@ -109,7 +121,12 @@ namespace FMF.Clothing
             Kept = kept ?? new ClKept();
             Notice = null;
             if (data == null) return;
-            if (Installed) { LastMigration = "Cosplay Loader is installed: nothing to migrate" + (Kept.Count > 0 ? " (" + Kept.Count + " kept ids left as they are)" : ""); return; }
+            if (Installed)
+            {
+                LastMigration = "Cosplay Loader is installed: nothing to migrate" + (Kept.Count > 0 ? " (" + Kept.Count + " kept ids left as they are)" : "");
+                Notice = RemoveLoaderText();
+                return;
+            }
             if (series == null) { LastMigration = "the game's costume list is not loaded: not checked"; Plugin.Logger.LogWarning("migration: " + LastMigration); return; }
 
             var gameRecords = new Dictionary<int, int>();

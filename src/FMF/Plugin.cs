@@ -48,6 +48,8 @@ namespace FMF
             AddComponent<FmfBehaviour>();
             RestraintHub.HubHost.Start(this);
             Clothing.ClothingMissions.Init(); // after the hub connected to Custom Missions v2
+            string loader = ClLegacy.RemoveLoaderText();
+            if (loader != null) Logger.LogWarning(loader);
             Logger.LogInfo("[SFM-ACCEPT] load: " + PluginName + " " + PluginVersion + " ready (" + CostumeRecords.Items.Count + " clothing items)");
         }
 
