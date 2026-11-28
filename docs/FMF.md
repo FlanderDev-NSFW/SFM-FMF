@@ -866,3 +866,36 @@ Chain / Pet Collar ids 170004 / 170005; saved with the game's own save, closing 
   screen was not caught in the screenshot; the log has it.)
 - `python build/ci.py package` in mods/FMF -> the same 8 files as `sfmdev package FMF`; `mod_name` / `shipped_projects` on SpreaderBar,
   Binders, ShockCollar -> themselves, nothing shipped. `selftest` green after the sfmdev change.
+
+## Release 1, E.1 - the restraint mods' checks on FMF (2026-11-28, L3)
+
+The core checks every restraint mod's own L3 records share, rerun through FMF with the **new versions** (Binders, Harness, Hogtie,
+NippleTether, SpreaderBar, WallRestraint, Yoke 3.0.0, MagicCircle 2.0.0, ShockCollar 1.0.0) on the second copy (script
+`rcheck.sh` in the session's scratchpad: equip on FMF's Restraints tab, `+`, P lock, F while locked, P unlock with the key, equip
+again, struggle free with F held until "Escaped"). A first pass ran by mistake with the **old** releases (the copy's plugin folders
+had been restored): SpreaderBar 2.0.0, Yoke 2.0.0, Binders 2.0.0, Harness 2.1.0 passed the same steps - so older versions work with
+FMF too, as the F3M text says.
+
+| Mod | equip | `+` | lock / refused / key | struggle | seen on her |
+|---|---|---|---|---|---|
+| SpreaderBar 3.0.0 | put on | width 26 -> 27 cm | Locked; "locked - press P to open it with the Handcuff Key"; Removed by key | success, Escaped | bar at the ankles (screenshot) |
+| Yoke 3.0.0 | put on | width step | as above | success, Escaped | arms up in the yoke |
+| Binders 3.0.0 | put on | (no setting) | as above | success, Escaped | red sleeves, crawl |
+| Harness 3.0.0 | put on | (no setting) | as above | Escaped | the device on her |
+| MagicCircle 2.0.0 | put on | stage 1 floating | as above | 3 failed attempts (chance rising, by design), then success, Escaped | circles at the ankles |
+| NippleTether 3.0.0 | put on | length 54 cm | as above | success, Escaped | chains from her nipples (the game's portrait) |
+| ShockCollar 1.0.0 | (worn from the save) | strength 2 | as above | Escaped | collar at the neck (portrait) |
+| Hogtie 3.0.0 | Placed tab -> placed, F at it -> "used: HogtieDevice -> Hogtie" | - | NotLockable (the hub: only panel wearables lock) | success, Escaped; picked up on the Placed tab | in the device (screenshot) |
+| WallRestraint 3.0.0 | Residence house wall facing west (-30.65, -115.82): "Fits here" (other directions: "no wall", "31.6 cm bump"), placed, F -> on | knees at 1.067 m (wall allows 0.546..1.286) | NotLockable | success, Escaped; picked up | on the wall (portrait; the camera starts inside the wall, as its README says) |
+
+**Missions** (RestraintHub's test mission `RtHubTest`, installed for the run and removed): `info` lists all nine, worn ShockCollar;
+`can Hogtie` True, `can WallRestraint` False "no wall in front of her"; `apply Yoke 0 20` -> Applied by=mission owner=RtHubTest, `owner`,
+`remaining` 17.66, `settings` [width], `set width 120` -> `get` 120; `remove SpreaderBar` "Spreader Bar is not on"; `apply Binders` "the Yoke
+holds her arms"; the timer: "Yoke taken off (timer)", Removed by=timer. `apply Yoke 0 90`, F held 6 s: "The Yoke is locked for 1:14 - you
+can't struggle out.", still on; `remove Yoke` -> Removed by=mission.
+
+**Save / load:** SpreaderBar equipped and key-locked, saved by the closet ("1 key locks", SpreaderBar "locked=True"), restarted, loaded:
+"load: key locks SpreaderBar", "RtHub_Applied SpreaderBar by load", still locked ("locked: SpreaderBar; key: yes").
+
+0 errors from FMF, the hub or any restraint mod. Learned on the way: a long F hold goes on to the next selected restraint once the first
+is off (the script now lets go at "Escaped"); F at the spawn point opens the closet, and the hub ignores F while that menu is open.
