@@ -1,7 +1,7 @@
 """Build, test, package and release an SFM mod repository (kept in sync from sfm-modkit/templates/ModRepo).
 
     python build/ci.py gamerefs   reference-only game assemblies (public SFM-GameRefs release) -> .gamerefs/gamedir
-    python build/ci.py deps       RestraintHub's latest release -> lib/RestraintHub (only if the mod uses the hub)
+    python build/ci.py deps       RestraintHub's API from FMF's latest release (else RestraintHub's) -> lib/RestraintHub (if the mod uses the hub)
     python build/ci.py test       run every tests/*/ project (plain console runners, exit code 1 on a failure)
     python build/ci.py build      dotnet build src/<Mod> in Release (against .gamerefs when present)
     python build/ci.py package    dist/<Mod>-<version>.zip: BepInEx/plugins/<Mod>/..., unpacked in the game folder
@@ -24,6 +24,9 @@ OWNER = "FlanderDev-NSFW"
 GAMEREFS_REPO = OWNER + "/SFM-GameRefs"
 GAMEREFS_TAG = "v1.1.3-be.738"
 HUB_REPO = OWNER + "/SFM-RestraintHub"
+# Since FMF, RestraintHub's API (2.5, same plugin id) ships inside FMF's zip (BepInEx/plugins/RestraintHub); the standalone hub
+# stopped at 2.4. deps takes it from FMF's latest release and falls back to the standalone hub while FMF has none.
+FMF_REPO = OWNER + "/SFM-FMF"
 
 
 def mod_name():
@@ -108,7 +111,11 @@ def cmd_deps():
     tmp = os.path.join(ROOT, "lib", "RestraintHub", "download")
     shutil.rmtree(os.path.join(ROOT, "lib", "RestraintHub"), ignore_errors=True)
     # No tag: the latest (non-pre-)release, the version players install from F3M.
-    run(["gh", "release", "download", "--repo", HUB_REPO, "--pattern", "RestraintHub-*.zip", "--dir", tmp])
+    try:
+        run(["gh", "release", "download", "--repo", FMF_REPO, "--pattern", "FMF-*.zip", "--dir", tmp])
+    except subprocess.CalledProcessError:
+        print("no FMF release: the standalone RestraintHub's latest instead")
+        run(["gh", "release", "download", "--repo", HUB_REPO, "--pattern", "RestraintHub-*.zip", "--dir", tmp])
     extract(glob.glob(os.path.join(tmp, "*.zip"))[0], "BepInEx/plugins/RestraintHub", os.path.join(ROOT, "lib", "RestraintHub"))
     shutil.rmtree(tmp)
     print("RestraintHub: " + ", ".join(sorted(os.listdir(os.path.join(ROOT, "lib", "RestraintHub")))))
@@ -214,7 +221,7 @@ def cmd_release():
         sys.exit("expected one zip in dist/, found %s (run package first)" % zips)
     sha = os.environ.get("GITHUB_SHA") or out(["git", "rev-parse", "HEAD"]).strip()
     subject = out(["git", "log", "-1", "--format=%s", sha]).strip()
-    needs = "RestraintHub 1.0.0 or newer, " if uses_hub(mod) else ""
+    needs = "FMF 1.0.0 or newer (it brings RestraintHub 2.5), " if uses_hub(mod) else ""
     notes = (("Development build of %s (not the released version)." % ver if pre else "%s %s." % (mod, ver))
              + "\n\nCommit %s: %s\n\nInstall: unpack the zip in the game folder (the one with SecretFlasherManaka.exe). "
                "Needs BepInEx 6 IL2CPP, %sSecret Flasher Manaka v1.1.3. Single-player / offline only." % (sha[:7], subject, needs))
