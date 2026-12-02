@@ -12,7 +12,7 @@ namespace FMF.Ui
 {
     /// <summary>
     /// FMF's placing mode (user request 2026-11-28, replacing "it appears in front of her"): after "Place" on the Placed tab the
-    /// screen closes and a see-through copy of the placeable follows where the player looks - a crosshair's ray (above her, <see cref="AimY"/>) onto the floor
+    /// screen closes and a see-through copy of the placeable follows where the player looks - the ray through a cross at the view's centre (passing through her) onto the floor
     /// or a wall (<see cref="PlaceAim"/>, asked from the mod's <see cref="Placeable.FindSpotAt"/>; a mod without it: its
     /// <see cref="Placeable.FindSpot"/> in front of her). Green where it fits, red with the reason where it doesn't. She can walk and
     /// look around meanwhile. Enter places it there, ← / → turn it, Backspace cancels; opening any menu cancels too.
@@ -24,10 +24,7 @@ namespace FMF.Ui
         public const float MaxDistance = 6f; // from her, along the floor
         private const float TurnStep = 15f;
         private const int IgnoreRaycast = 2;
-        /// <summary>Where on the screen the aim is (viewport height): the game's camera keeps her at the centre, so the centre ray
-        /// lands behind her and she hides the copy - above her head the floor ahead of her shows, and tilting the view sets the
-        /// distance. A crosshair marks it.</summary>
-        public const float AimY = 0.7f;
+        private static string _aimHit = "-"; // what the ray hit (for Status)
 
         private static Placeable _item;
         private static Placed _preview;
@@ -168,7 +165,9 @@ namespace FMF.Ui
             return flat.sqrMagnitude > 0.01f ? flat.normalized : fallback;
         }
 
-        /// <summary>The point the crosshair's ray hits (not her, not the preview), within <see cref="MaxDistance"/> of her.</summary>
+        /// <summary>The point the ray through the view's centre hits, within <see cref="MaxDistance"/> of her. She is ignored (the
+        /// game's third-person camera keeps her at the centre; the user: "just ignore her"): every collider under her object is
+        /// skipped, as are the preview (Ignore Raycast) and triggers.</summary>
         private static bool Aim(out PlaceAim aim, out string why)
         {
             aim = null;
@@ -176,15 +175,30 @@ namespace FMF.Ui
             var cam = Camera.main;
             var her = PlayerController.Instance.transform;
             if (cam == null) { why = "no view"; return false; }
-            var ray = cam.ViewportPointToRay(new Vector3(0.5f, AimY, 0f));
+            var ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             int mask = ~((1 << 6) | (1 << 7) | (1 << IgnoreRaycast) | (1 << Icons.Layer));
-            if (!Physics.Raycast(ray, out RaycastHit hit, MaxDistance + 10f, mask, QueryTriggerInteraction.Ignore)) { why = "look at the floor or a wall nearby"; return false; }
+            if (!FirstHitNotHer(ray, MaxDistance + 10f, mask, her, out RaycastHit hit)) { _aimHit = "-"; why = "look at the floor or a wall nearby"; return false; }
+            _aimHit = hit.collider.name;
             Vector3 flat = Vector3.ProjectOnPlane(hit.point - her.position, Vector3.up);
             if (flat.magnitude > MaxDistance) { why = "too far from her (at most " + MaxDistance.ToString("0") + " m)"; return false; }
             Vector3 forward = flat.sqrMagnitude > 0.04f ? flat.normalized : Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             if (forward.sqrMagnitude < 1e-6f) forward = Vector3.forward;
             aim = new PlaceAim { Point = hit.point, Normal = hit.normal, Forward = forward };
             return true;
+        }
+
+        private static bool FirstHitNotHer(Ray ray, float distance, int mask, Transform her, out RaycastHit first)
+        {
+            first = default;
+            var hits = Physics.RaycastAll(ray, distance, mask, QueryTriggerInteraction.Ignore);
+            bool found = false;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var h = hits[i];
+                if (h.collider == null || h.collider.transform.IsChildOf(her)) continue;
+                if (!found || h.distance < first.distance) { first = h; found = true; }
+            }
+            return found;
         }
 
         // --- the preview ------------------------------------------------------------------------------------------------------
@@ -194,7 +208,7 @@ namespace FMF.Ui
             bool ok = _spot != null && _spot.Refused == null;
             _line.text = ok ? "Fits here" : "Not here: " + (_spot?.Refused ?? "-");
             _line.color = ok ? new Color(0.55f, 0.95f, 0.6f, 1f) : new Color(1f, 0.55f, 0.5f, 1f);
-            Status = "placing " + _item.Id + ": " + _line.text;
+            Status = "placing " + _item.Id + ": " + _line.text + " (aim: " + _aimHit + ")";
             // No position (nothing aimed at, too far): no copy.
             bool shown = _spot != null && (_spot.Refused == null || _spot.HasPosition);
             if (!shown) { if (_preview != null) _preview.Root.gameObject.SetActive(false); return; }
@@ -329,7 +343,7 @@ namespace FMF.Ui
             UiKit.Frame(box.gameObject, new Color(0.63f, 0.75f, 0.9f, 0.25f), 1f);
             // The crosshair where the aim is.
             var cross = UiKit.Rect(_canvas.transform, "Crosshair");
-            cross.anchorMin = cross.anchorMax = new Vector2(0.5f, AimY);
+            cross.anchorMin = cross.anchorMax = new Vector2(0.5f, 0.5f);
             cross.pivot = new Vector2(0.5f, 0.5f);
             cross.anchoredPosition = Vector2.zero;
             cross.sizeDelta = new Vector2(30f, 30f);

@@ -903,9 +903,10 @@ is off (the script now lets go at "Escaped"); F at the spawn point opens the clo
 ## The placing mode (2026-11-28, L3; the user: a preview where the player looks, confirm with a key, red / green for valid)
 
 **What** (`Ui/PlacingMode.cs`; RestraintHub 2.5 API `Placeable.FindSpotAt`, `PlaceAim`, `PlaceSpot.No(why, position, rotation)`):
-"Place" on the Placed tab closes the screen; a copy of the placeable follows a **cross drawn at 70 % of the screen height** (the
-game's camera keeps her at the screen centre, so the centre ray lands behind her and she hides the copy - above her head the floor
-ahead shows, and tilting the view sets the distance). `←` / `→` turn it 15°, `Enter` places it (`Placements.Place(p, spot)`: the
+"Place" on the Placed tab closes the screen; a copy of the placeable follows a **cross at the view's centre**; the ray **ignores her** (every
+collider under her object is skipped - the user, 2026-12-02, instead of the first try's cross at 70 % of the screen height above her
+head). In the third-person view she can hide the copy (the camera keeps her at the centre); in **first person (R)** nothing is in
+the way. Tilting the view sets the distance. `←` / `→` turn it 15°, `Enter` places it (`Placements.Place(p, spot)`: the
 hub's pre-checks again, then the same store / show / log as before), `Backspace` cancels, any menu opened later cancels (the mode
 arms itself once the screen that started it has closed - a fixed 5-frame grace was too short and ended it at once). A HUD line under
 the view: "Fits here" / "Not here: <why>". She can walk and look around meanwhile; at most 6 m from her.
@@ -938,4 +939,18 @@ the view: "Fits here" / "Not here: <why>". She can walk and look around meanwhil
 - Tests: FMF 168, RestraintHub 74, Hogtie 69, WallRestraint 67 passed. No errors from FMF, the hub or the two mods; warnings only the
   known ones (the `fmf.test` pack's deliberate errors, the save's kept Cosplay Loader outfits).
 
-**Open:** the copy can still hide behind her when the cross is just above her head (tilt or walk); the cross's height is fixed.
+**Cross at the centre, first person** (2026-12-02, the user: "Instead of the cross being offset, just ignore her. Also test this
+feature in the first person mode."; dev copy). `PlacingMode::Status` now names what the ray hit:
+- Third person, apartment: the cross on her back, "Fits here (aim: floor)" - the ray passed through her; the copy mostly hidden
+  behind her (screenshot, as expected).
+- First person (R; the mode stays on, R is no menu): the cross on the cabinet -> "aim at the floor (aim: Cube (9))", a red copy at
+  its foot; on the rug -> red, "the floor is not level there (+0.39 m at 'table01')" (the copy's far end under the table, the whole
+  copy visible); on the free floor -> green (screenshot); `→` x3 -> turned 45°; Enter -> "placed: HogtieDevice on Apart at (-2.11,
+  -0.00, -0.22)" in the copy's pose (before / after screenshots); F there -> "used: HogtieDevice -> Hogtie", "lock: hogtied".
+- First person, Residence house wall (2 m back): the cross at the door recess -> red copy, "not flat (35.2 cm bump)"; on the plain
+  wall -> green copy, whole (screenshot); Enter -> "placed: WallRestraintFitting on Residence at (-30.95, -0.09, -115.39)"; F at
+  it -> "lock: ok on 'AE_House_10_LOD0'", "locked to the wall". Standing at the wall in first person only the leg holes show
+  (the wall fills the view) - step back to aim.
+- No errors from FMF, the hub or the mods; warnings only the known ones.
+
+**Open:** in the third-person view the copy can hide behind her (switch to first person with R, or tilt the view).
