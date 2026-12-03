@@ -344,7 +344,7 @@ namespace RestraintHub
     /// </code>
     /// What stays with the mod: its model and pose, its lock logic and its own save data (placed objects are kept by the hub).
     /// </summary>
-    public static class Hub
+    public static partial class Hub
     {
         /// <summary>The hub's BepInEx GUID, for <c>[BepInDependency(Hub.Guid, "^2.0.0")]</c>.</summary>
         public const string Guid = Plugin.PluginGuid;

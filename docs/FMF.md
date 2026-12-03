@@ -954,3 +954,27 @@ feature in the first person mode."; dev copy). `PlacingMode::Status` now names w
 - No errors from FMF, the hub or the mods; warnings only the known ones.
 
 **Open:** in the third-person view the copy can hide behind her (switch to first person with R, or tilt the view).
+
+## Clothing from code mods - API 2.6 (2026-12-03, L3)
+
+For DairyCow's top (built and moved by its own code every frame, so not a pack item). The API is in `src/RestraintHub` (2.6.0):
+- `Garment` (`Garment.cs`): `Id` "pack/item", `Name`, `Description`, `Set`, `Series` (`CosplayType`), `Slot` and `Covers` as names
+  (parsed by FMF like pack data), `Price`, `Rank`, the three bonuses, `Build(Transform bodyObject)`; read back: `BodyObject`,
+  `Shown` (its body object is on = she wears it). `Hub.Register(Garment)` from the plugin's `Load` queues it (throws for no id/name,
+  an id without '/', a duplicate, or after the records exist); `Hub.RegisteredGarments`.
+- FMF: `ApiGarments.Take()` runs at the start of `CostumeRecords.TryAdd` (the title: every plugin's `Load` has run) and turns each into
+  a `ClothingItem`; from then on `Backend.GarmentsClosed` refuses more. `Backend.GarmentShownFn` = `BodyObjects.Shown`. Unknown slot or
+  coverage names are logged with the id and ignored.
+- A mod using it declares `[BepInDependency(Hub.Guid, "^2.6.0")]`. CI of such a mod needs a hub 2.6 build: the released RestraintHub
+  (2.4.0, downloaded into `lib/RestraintHub`) does not have `Garment` - until FMF is released, these mods build only in the kit.
+
+**Evidence** (dev copy, slot 1, DairyCow registering "dairycow/milk-cap-top", Cow series, Top, covers chest):
+- Log: "Loading [RestraintHub 2.6.0]", "register: dairycow/milk-cap-top (garment, Cow, Top)", "clothing: 5 items: ... dairycow/milk-cap-top
+  = Cow #7 (unique 110007) ...", after the load "body object: dairycow/milk-cap-top = Cow.parts[7] (off)".
+- `PlayerFacade.SetCosplayActive(Cow, 7, true)` (the game's own equip) -> "FMF_OnEquip dairycow/milk-cap-top by player", DairyCow
+  "top: on", the top drawn on her (screenshot); `false` -> DairyCow's status "off", nothing drawn (negative control).
+- Tests: FMF 168, RestraintHub 74 passed. The installed restraint mods (not rebuilt) all register under 2.6.0; Hogtie builds
+  against it.
+
+**Not checked:** equipping it from the Wardrobe screen and the game's costume menu by clicks (the same `SetCosplayActive` path as
+the other FMF items), a priced garment in the Online Shop, the save round trip of a garment (same code as pack items).

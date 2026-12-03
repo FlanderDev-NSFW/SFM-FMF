@@ -14,6 +14,9 @@ namespace RestraintHub
         internal static Func<float> ArousalValueFn;
         internal static Func<bool> ArousalBlockedFn;
         internal static Func<float, string> ArouseFn;
+        internal static Func<Garment, bool> GarmentShownFn;
+        /// <summary>FMF has added its costume records: garments registered now would get none.</summary>
+        internal static bool GarmentsClosed;
 
         internal static bool IsLocked(Wearable w) => IsLockedFn != null && IsLockedFn(w);
 
@@ -27,6 +30,7 @@ namespace RestraintHub
         internal static bool InInteractArea() => InInteractAreaFn != null && InInteractAreaFn();
         internal static float ArousalValue() => ArousalValueFn == null ? float.NaN : ArousalValueFn();
         internal static bool ArousalBlocked() => ArousalBlockedFn == null || ArousalBlockedFn();
+        internal static bool GarmentShown(Garment g) => GarmentShownFn != null && GarmentShownFn(g);
         internal static string Arouse(float amount) => ArouseFn == null ? "FMF is not running" : ArouseFn(amount);
     }
 }

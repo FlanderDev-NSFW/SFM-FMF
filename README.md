@@ -9,7 +9,7 @@ working) and **Cosplay Loader** (its packs and saves keep working), and adds its
 - BepInEx 6 for IL2CPP (tested with build 738)
 - Optional: Custom Missions v2 2.4.x (missions can then use clothes and restraints)
 
-RestraintHub comes with FMF (`BepInEx/plugins/RestraintHub/`, version 2.5.0) - don't install it separately.
+RestraintHub comes with FMF (`BepInEx/plugins/RestraintHub/`, version 2.6.0) - don't install it separately.
 
 ## Install
 1. Extract the zip into the game folder (the folder with `SecretFlasherManaka.exe`). You get `BepInEx/plugins/FMF/` and
@@ -60,6 +60,7 @@ Single-player / offline only. Code: MIT licence (`LICENSE.txt`).
 ## Building from source
 - .NET SDK 8, and a copy of the game with BepInEx 6 IL2CPP started once: copy `Directory.Build.local.props.example` to
   `Directory.Build.local.props` and set `GameDir`. Then `dotnet build src/FMF/FMF.csproj -c Release`.
-- `src/FMF` is the mod, `src/RestraintHub` the RestraintHub 2.5.0 API it ships (the restraint mods compile against it), `tests/`
+- `src/FMF` is the mod, `src/RestraintHub` the RestraintHub 2.6.0 API it ships (the restraint mods compile against it; since 2.6
+  code mods also add clothing with it: `Hub.Register(Garment)`, see `Garment.cs`), `tests/`
   its tests, `lib/SfmKit` a copy of the shared [SfmKit](https://github.com/FlanderDev-NSFW/SfmKit) library, `docs/` the developer
   notes, the pack format (`PackFormat.md`) and the missions reference (`Missions.md`).

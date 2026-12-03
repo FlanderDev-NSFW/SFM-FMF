@@ -78,6 +78,7 @@ namespace FMF.Clothing
             if (_added) return true;
             var series = MCosplay.dict ?? InitializeAtTitle();
             if (series == null) return false;
+            ApiGarments.Take(); // code mods' garments (API 2.6): every plugin's Load has run by the title
             ClLegacy.RegisterPacks(series);
             foreach (var item in _items)
                 if (!series.ContainsKey(item.Series)) return false;

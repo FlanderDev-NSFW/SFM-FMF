@@ -20,7 +20,7 @@ namespace RestraintHub
     {
         public const string PluginGuid = "FlanderDev.SFM.RestraintHub";
         public const string PluginName = "RestraintHub";
-        public const string PluginVersion = "2.5.0";
+        public const string PluginVersion = "2.6.0";
 
         internal static ManualLogSource Logger;
 
