@@ -152,13 +152,16 @@ namespace FMF.Clothing
             r.hideFlags = HideFlags.DontUnloadUnusedAsset;
             r.Id = id;
             r.ParentCosplayType = item.Series;
-            r.CostumeCategory = ExposureUnnoticed2.Master.Costume.CostumeCategory.Default;
+            // the game lifts her by a part's HeelSize only when its category is Shoes (EffectType Heel alone does not; observed
+            // 2026-12-03: her model 9.0 cm up with Shoes + 0.09, none with Default + 0.09)
+            r.CostumeCategory = item.HeelSize > 0f ? ExposureUnnoticed2.Master.Costume.CostumeCategory.Shoes : ExposureUnnoticed2.Master.Costume.CostumeCategory.Default;
             r.NameKey = item.NameKey;
             r.DescriptionKey = item.DescriptionKey;
             r.HiddenPartsType = (PlayerStateModel.HiddenBodyPartsByCostumeType)item.Covers;
             r.StrangeBonus = item.StrangeBonus;
             r.RpBonus = item.RpBonus;
             r.DokidokiBonus = item.DokidokiBonus;
+            r.HeelSize = item.HeelSize;
             // Priced items are sold in the PC Online Shop like the game's (ownership is FMF's: Wardrobe.Owned); free ones are owned.
             r.IsNotSell = item.Price <= 0;
             r.Price = item.Price > 0 ? item.Price : 0;

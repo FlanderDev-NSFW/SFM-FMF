@@ -26,6 +26,8 @@ namespace FMF.Clothing
         public int StrangeBonus;
         public int RpBonus;
         public int DokidokiBonus;
+        /// <summary>Shoes: the heel's height (m), the game's RCosplayParts.HeelSize; 0 = flat.</summary>
+        public float HeelSize;
         /// <summary>Builds what is drawn, under the item's body object (which the game switches on while worn); returns its root.</summary>
         public Func<Transform, GameObject> Build;
 

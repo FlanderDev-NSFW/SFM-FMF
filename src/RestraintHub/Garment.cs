@@ -48,6 +48,11 @@ namespace RestraintHub
         /// <summary>Optional. The bonuses the game adds while it is worn, as on its own parts.</summary>
         public int StrangeBonus, RpBonus, DokidokiBonus;
 
+        /// <summary>Optional. Shoes: the heel's height in metres, as the game's own shoes (Stiletto Heels 0.09, Heels 0.04): while
+        /// she wears it the game lifts her by it and stretches her feet (and her stockings' feet) into the heel. Above 0 the item is
+        /// filed as shoes (the game's costume category; only shoes lift her). 0 = flat.</summary>
+        public float HeelSize;
+
         /// <summary>Optional. Called the first time the game shows <see cref="BodyObject"/> for an avatar (she put it on, or loaded
         /// wearing it), with that object: build what is drawn under it, and it shows and hides with the item. Must not throw.</summary>
         public Action<Transform> Build;

@@ -965,6 +965,10 @@ For DairyCow's top (built and moved by its own code every frame, so not a pack i
 - FMF: `ApiGarments.Take()` runs at the start of `CostumeRecords.TryAdd` (the title: every plugin's `Load` has run) and turns each into
   a `ClothingItem`; from then on `Backend.GarmentsClosed` refuses more. `Backend.GarmentShownFn` = `BodyObjects.Shown`. Unknown slot or
   coverage names are logged with the id and ignored.
+- `Garment.HeelSize` (m, shoes; 2026-12-03): copied into the record's `HeelSize`, and above 0 the record's `CostumeCategory` is
+  `Shoes` (else `Default`) - the game lifts her by a part's heel only when it is filed as shoes. Evidence (DairyCow's heels, 0.09,
+  slot 1, all GeneralLeg parts off): her model object -17.5 cm under the player object bare and with the record before the change
+  (Default), -8.5 cm after (Shoes), the game's Stiletto Heels -8.5; control on the live record: `EffectType` Heel alone -17.5.
 - A mod using it declares `[BepInDependency(Hub.Guid, "^2.6.0")]`. CI of such a mod needs a hub 2.6 build: the released RestraintHub
   (2.4.0, downloaded into `lib/RestraintHub`) does not have `Garment` - until FMF is released, these mods build only in the kit.
 
