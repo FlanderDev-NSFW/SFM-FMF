@@ -982,3 +982,18 @@ For DairyCow's top (built and moved by its own code every frame, so not a pack i
 
 **Not checked:** equipping it from the Wardrobe screen and the game's costume menu by clicks (the same `SetCosplayActive` path as
 the other FMF items), a priced garment in the Online Shop, the save round trip of a garment (same code as pack items).
+
+## Lockable placeables (2026-12-05, L3; asked for by the Locker mod, phase 4 - its padlock)
+
+**What** (RestraintHub 2.5 API, additive): `Placeable.Lockable` (default false). When true, the placeable's `InUse` wearable can be
+key-locked like a panel wearable - `Locking.Lockable(r)` is now `r.Lockable && (r.InPanel || <in use of a placeable with Lockable>)`.
+Everything else is the existing lock: P on the worn list locks (no key needed), struggling is refused while locked (`SayLocked`),
+the Handcuff Key opens it and `Missions.TakeOff(r, "key")` calls the wearable's `TakeOff`, `KeyLocks.Tick` ends a lock when she gets
+out any other way, and after a load a restored lock on a wearable she is not in is dropped after `KeyLocks.SeenTimeout` (5 s;
+unit-tested). The Placed tab shows "in use · locked". Hogtie and WallRestraint keep the default (not lockable). Missions: the
+mission lock (`RtHub_Apply` with seconds) already holds her; there is no mission call for the key lock.
+
+**Evidence** (dev copy, slot 0): Hogtie built with `Lockable = true` for the test only (reverted, not committed): placed, F in, P ->
+"lock: Hogtie Locked", the worn list "Hogtie [locked] (P unlock)" (the F hint gone, screenshot); F held 5 s -> still in, no
+escape; Placed tab "0.0 m away · in use · locked"; P with the Handcuff Key -> "lock: Hogtie Unlocked", "RtHub_Removed Hogtie by key".
+Negative control, Hogtie unchanged: P -> "lock: Hogtie NotLockable", the list "Hogtie (F)". Tests: FMF 168, RestraintHub 74.

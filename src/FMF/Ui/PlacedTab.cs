@@ -180,7 +180,7 @@ namespace FMF.Ui
             {
                 var pl = placed[i];
                 float d = Vector3.Distance(her, pl.Position);
-                Row(_here, "placed " + i, pl, pl.Item.Name, d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m away · " + (pl.Item.UsedAt == pl ? "in use" : "empty"),
+                Row(_here, "placed " + i, pl, pl.Item.Name, d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m away · " + (pl.Item.UsedAt == pl ? (Locking.IsLocked(pl.Item.InUse) ? "in use · locked" : "in use") : "empty"),
                     UiKit.Muted, pl.Item.UsedAt == pl);
             }
 

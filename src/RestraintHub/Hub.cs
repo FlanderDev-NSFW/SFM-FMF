@@ -120,7 +120,8 @@ namespace RestraintHub
         /// For a single push (a stroke, a jolt) use <see cref="Hub.Arouse"/>.</summary>
         public Func<float> Stimulation;
 
-        /// <summary>(2.4) The player may lock it (<c>Keys.Lock</c>, the panel, the phone; a wearable of the panel only): while
+        /// <summary>(2.4) The player may lock it (<c>Keys.Lock</c>, FMF's Restraints tab; a panel wearable, or the in-use wearable
+        /// of a placeable with <see cref="Placeable.Lockable"/>): while
         /// locked the hub keeps <see cref="StruggleHeld"/> false, and the game's Handcuff Key opens it - the hub then calls
         /// <see cref="TakeOff"/>. Locking needs no key. Set false for one that must never be locked.</summary>
         public bool Lockable = true;
@@ -217,6 +218,13 @@ namespace RestraintHub
         /// <see cref="UsedAt"/> set; a refusal is shown). Listed in the worn list with struggle and blocks as usual, not in the
         /// panel's Wearables. Missions may put it on too (<see cref="UsedAt"/> null then).</summary>
         public Wearable InUse;
+
+        /// <summary>(2.5) The player may lock her in while she is in it: <see cref="InUse"/> can then be locked like a panel
+        /// wearable (<c>Keys.Lock</c> on the worn list; it also needs <see cref="Wearable.Lockable"/>, true by default). While
+        /// locked she can't struggle out; the game's Handcuff Key opens it and the hub calls <see cref="InUse"/>'s
+        /// <see cref="Wearable.TakeOff"/>. The lock ends when she gets out any other way, and after a load if she is not in it
+        /// any more. Default false: devices that are not meant to be locked (a hogtie frame, a wall fitting) stay unlockable.</summary>
+        public bool Lockable;
 
         /// <summary>Optional. What F at a placed object does instead of putting on <see cref="InUse"/>: null when done, else why
         /// not (shown).</summary>

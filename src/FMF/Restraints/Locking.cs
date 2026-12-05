@@ -25,7 +25,15 @@ namespace RestraintHub
             catch (Exception e) { HubController.Fail("asking for the handcuff key", e); return false; }
         }
 
-        internal static bool Lockable(Wearable r) => r != null && r.InPanel && r.Lockable;
+        /// <summary>The player may lock <paramref name="r"/>: a lockable panel wearable, or the in-use wearable of a placeable that
+        /// allows it (2.5 <see cref="Placeable.Lockable"/>).</summary>
+        internal static bool Lockable(Wearable r) => r != null && r.Lockable && (r.InPanel || InLockablePlaceable(r));
+
+        private static bool InLockablePlaceable(Wearable r)
+        {
+            foreach (var p in Hub.Places) if (p.InUse == r) return p.Lockable;
+            return false;
+        }
 
         internal static bool IsLocked(Wearable r) => r != null && Locks.IsLocked(r.Id);
 
