@@ -171,6 +171,10 @@ namespace FMF.Ui
         /// act on the tab (observed 2026-11-27: with one frame the outfit was worn by the Enter that confirmed its new name).</summary>
         public static bool Typing => Time.frameCount - _typedFrame <= 10;
 
+        /// <summary>A text field has the focus now or had it a frame or two ago (Escape may have ended the edit already, in the
+        /// EventSystem's update, before the panel looks at Escape).</summary>
+        public static bool FieldFocusedJustNow => Time.frameCount - _typedFrame <= 2 || Fields.Exists(f => f != null && f.isFocused);
+
         /// <summary>A button with a centred label.</summary>
         public static Button TextButton(Transform parent, string name, string label, float size, Color bg, Color fg, Action click, out TextMeshProUGUI text)
         {

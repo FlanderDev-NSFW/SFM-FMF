@@ -22,6 +22,7 @@ namespace FMF.Ui
         public Il2CppReferenceArray<Material> Materials;
         public Vector3 Position;
         public Quaternion Rotation = Quaternion.identity;
+        public Vector3 Scale = Vector3.one;
         public bool Owned;
     }
 
@@ -93,6 +94,7 @@ namespace FMF.Ui
                 go.transform.SetParent(subject.transform, false);
                 go.transform.localPosition = piece.Position;
                 go.transform.localRotation = piece.Rotation;
+                go.transform.localScale = piece.Scale;
                 go.AddComponent<MeshFilter>().sharedMesh = piece.Mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = piece.Materials;
             }

@@ -57,6 +57,9 @@ namespace FMF.Ui
 
         public static string Status = "closed";
 
+        /// <summary>Is <paramref name="panel"/> FMF's screen.</summary>
+        internal static bool IsView(BasePanelView panel) => panel != null && _view != null && panel.Pointer == _view.Pointer;
+
         public static bool IsOpen => _view != null && _view.gameObject != null && _view.gameObject.activeInHierarchy;
 
         /// <summary>Opens the screen on <paramref name="tab"/> (Wardrobe 0, Restraints 1, Placed 2, Outfits 3, Settings 4).</summary>

@@ -759,9 +759,32 @@ a subject of several pieces (`IconPiece`: mesh, materials, place; baked meshes d
 chain Collar, Necklace, Neckties, Ribbons, Neck Scarf each as its own part (screenshot); Top: sweaters, jackets, raincoat, hoodie,
 shirts in their colours. 69 game icons cached after two categories. 0 FMF errors.
 
-**Gaps:** "Rubber Suit" (`RubberSuitDummy`, an empty object - the game draws it some other way) keeps the slot name; "Suit" (JumpSuit,
-a cut-out material its option code sets up) is nearly invisible; the general "Necktie" (under an object with its own Animator, next
-to a shirt mesh) came out empty. Dark parts are hard to see on the dark card. Icons show her current pose (taken when first drawn).
+**Gaps (closed below):** "Rubber Suit" (`RubberSuitDummy`, an empty object - the game draws it some other way) kept the slot name;
+"Suit" (JumpSuit) was nearly invisible; the general "Necktie" (under an object with its own Animator, next to a shirt mesh) came out
+empty. Dark parts are hard to see on the dark card. Icons show her current pose (taken when first drawn).
+
+**Gaps closed (2026-12-09, L3):**
+- "Suit" (JumpSuit): its renderer has scale 12 (the bones make up for it), and `BakeMesh(mesh, true)` gives the mesh in the
+  renderer's unscaled space - the suit was drawn at 1/12 size. `IconPiece.Scale` now carries each renderer's scale relative to her.
+  Most parts' renderers have the same scale as her body's (1.313), so their icons look as before (icons are framed to their bounds).
+- "Necktie" (GeneralUpperBody/8): `BakeMesh` gave an empty mesh (bounds 0; its bones are driven by an Animator of its own). A bake with
+  empty bounds falls back to the mesh's rest pose.
+- "Rubber Suit": the game draws it as an extra material on her body mesh (`Selestia_bodyRubberSuit`, between her body and sweat
+  materials; `PlayerBodyMaterialController.RubberSuitMaterial`, template `AssetReferencer.RubberSuit`, shader
+  `ToonColor_DoubleShadeWithFeather_TransClipping 2`, black latex texture). Its icon is her body baked, only the last of its two
+  submeshes, drawn with that material.
+- Evidence: all 181 game icons deleted and rendered again; the three show a black latex body, a white bodysuit with zipper, a
+  grey necktie on a collar (looked at on dark and light backgrounds); jackets, ties and skirts look as before (old next to new).
+  `GamePartIcons.Report` lists the last subject's pieces (renderer, scale, vertices, bounds, materials, clipping values).
+
+## Escape in text fields (2026-12-09, L3)
+
+Escape while typing in one of FMF's fields closed the whole screen. FMF's screen is the game's dildo choice panel, and its
+`ChooseDildoPanelView.LateUpdate` closes on Escape (a prefix on `BasePanelView.CommonCheckClose` was never called: counted 0
+calls while `LateUpdate` ran 269 times; `BasePanelView.OnUpdate` 0 too). `Ui/FieldEscape.cs` skips that `LateUpdate` for FMF's
+screen while a field has the focus or had it within two frames (`UiKit.FieldFocusedJustNow`); the field itself ends the edit on
+Escape. Evidence: search "bun", Escape -> screen still open, field emptied (Escape puts back the text from before the edit);
+second Escape -> "screen: closed by the game" (control). Nothing else in that `LateUpdate` is needed while typing.
 
 ## Release 1, D.1 - clothing in Custom Missions (2026-11-28, L3)
 

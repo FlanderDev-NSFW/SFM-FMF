@@ -53,7 +53,7 @@ The restraint keys and rules are in `BepInEx/config/FlanderDev.SFM.RestraintHub.
   `docs/PackFormat.md` in FMF's repository.
 - **Missions:** Custom Missions v2 scripts can equip / unequip clothes (`FMF_*`, `docs/Missions.md`) and restraints (`RtHub_*`).
 - Saved outfits are files in `BepInEx/config/FMF/Outfits`; item pictures are cached in `BepInEx/cache/FMF/icons`.
-- Escape inside a text field (search, outfit name) closes the whole screen.
+- Escape inside a text field (search, outfit name) only leaves the field; a second Escape closes the screen.
 
 Single-player / offline only. Code: MIT licence (`LICENSE.txt`).
 
