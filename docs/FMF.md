@@ -969,6 +969,9 @@ For DairyCow's top (built and moved by its own code every frame, so not a pack i
   `Shoes` (else `Default`) - the game lifts her by a part's heel only when it is filed as shoes. Evidence (DairyCow's heels, 0.09,
   slot 1, all GeneralLeg parts off): her model object -17.5 cm under the player object bare and with the record before the change
   (Default), -8.5 cm after (Shoes), the game's Stiletto Heels -8.5; control on the live record: `EffectType` Heel alone -17.5.
+- `Garment.HeelShape` (shoes, default 1; 2026-12-09): the record's `HeelToeShapeScale` (0 without a `HeelSize`), which shapes her
+  feet: her body's `Foot_hill` = 100 x it (1 = the game's heels, 3 = a high stiletto without a platform). Evidence: DairyCow's
+  heels with 3 -> `Foot_hill` 300 (probe), with 2 -> 200; socks keep their own 100 unless the mod copies the value.
 - A mod using it declares `[BepInDependency(Hub.Guid, "^2.6.0")]`. CI of such a mod needs a hub 2.6 build: the released RestraintHub
   (2.4.0, downloaded into `lib/RestraintHub`) does not have `Garment` - until FMF is released, these mods build only in the kit.
 

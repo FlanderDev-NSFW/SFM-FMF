@@ -162,6 +162,9 @@ namespace FMF.Clothing
             r.RpBonus = item.RpBonus;
             r.DokidokiBonus = item.DokidokiBonus;
             r.HeelSize = item.HeelSize;
+            // her feet are shaped into the heel by the record's HeelToeShapeScale (her body's Foot_hill = 100 x it; a new record has
+            // the game's 1) [observed 2026-12-09: 2 -> Foot_hill 200]
+            r.HeelToeShapeScale = item.HeelSize > 0f ? item.HeelShape : 0f;
             // Priced items are sold in the PC Online Shop like the game's (ownership is FMF's: Wardrobe.Owned); free ones are owned.
             r.IsNotSell = item.Price <= 0;
             r.Price = item.Price > 0 ? item.Price : 0;

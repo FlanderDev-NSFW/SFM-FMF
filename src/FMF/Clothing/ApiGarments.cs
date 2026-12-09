@@ -48,6 +48,7 @@ namespace FMF.Clothing
                         RpBonus = g.RpBonus,
                         DokidokiBonus = g.DokidokiBonus,
                         HeelSize = Math.Max(0f, g.HeelSize),
+                        HeelShape = g.HeelShape > 0f ? g.HeelShape : 1f,
                         Build = bodyObject =>
                         {
                             garment.BodyObject = bodyObject;

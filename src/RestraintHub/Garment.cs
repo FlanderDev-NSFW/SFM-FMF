@@ -53,6 +53,11 @@ namespace RestraintHub
         /// filed as shoes (the game's costume category; only shoes lift her). 0 = flat.</summary>
         public float HeelSize;
 
+        /// <summary>Optional. Shoes: how far her feet are shaped into the heel, the game's <c>HeelToeShapeScale</c> (the weight of her
+        /// foot's heel blend shape, x 100): 1 = the game's own heels; above 1 steeper (3: a high stiletto without a platform, her
+        /// toes then want laying flat). Only with <see cref="HeelSize"/> above 0.</summary>
+        public float HeelShape = 1f;
+
         /// <summary>Optional. Called the first time the game shows <see cref="BodyObject"/> for an avatar (she put it on, or loaded
         /// wearing it), with that object: build what is drawn under it, and it shows and hides with the item. Must not throw.</summary>
         public Action<Transform> Build;
