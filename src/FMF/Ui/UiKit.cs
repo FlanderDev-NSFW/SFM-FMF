@@ -19,6 +19,9 @@ namespace FMF.Ui
         public static readonly Color CardHover = new Color(0.22f, 0.28f, 0.40f, 0.75f);
         public static readonly Color Select = new Color(0.31f, 0.62f, 0.83f, 1f);
         public static readonly Color SelectSoft = new Color(0.31f, 0.62f, 0.83f, 0.35f);
+        /// <summary>The fill of the chosen entry in a list or of the open tab: dark enough for white text (buttons show their colour
+        /// 1.3 times brighter - <see cref="Button"/>), with a <see cref="Select"/> bar beside it (<see cref="RailButton"/>).</summary>
+        public static readonly Color SelectFill = new Color(0.13f, 0.28f, 0.43f, 1f);
         public static readonly Color Worn = new Color(0.85f, 0.70f, 0.29f, 1f);
         public static readonly Color Text = new Color(0.93f, 0.95f, 0.97f, 1f);
         public static readonly Color Muted = new Color(0.66f, 0.71f, 0.78f, 1f);
@@ -176,6 +179,24 @@ namespace FMF.Ui
         public static bool FieldFocusedJustNow => Time.frameCount - _typedFrame <= 2 || Fields.Exists(f => f != null && f.isFocused);
 
         /// <summary>A button with a centred label.</summary>
+        /// <summary>An entry of a list on the left (categories, mods): the chosen one gets <see cref="SelectFill"/> and a bright bar
+        /// at its left edge.</summary>
+        public static Button RailButton(Transform parent, string name, bool on, Action click)
+        {
+            var b = Button(parent, name, on ? SelectFill : new Color(0, 0, 0, 0), click);
+            if (on)
+            {
+                var bar = Rect(b.transform, "Chosen");
+                bar.anchorMin = new Vector2(0f, 0f);
+                bar.anchorMax = new Vector2(0f, 1f);
+                bar.pivot = new Vector2(0f, 0.5f);
+                bar.anchoredPosition = Vector2.zero;
+                bar.sizeDelta = new Vector2(5f, 0f);
+                Fill(bar, Select);
+            }
+            return b;
+        }
+
         public static Button TextButton(Transform parent, string name, string label, float size, Color bg, Color fg, Action click, out TextMeshProUGUI text)
         {
             var b = Button(parent, name, bg, click);

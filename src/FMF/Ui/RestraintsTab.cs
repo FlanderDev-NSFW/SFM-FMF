@@ -114,18 +114,34 @@ namespace FMF.Ui
             Redraw();
         }
 
-        /// <summary>Right click / Enter / the button: put it on through the hub (its blocking and the item's own refusal).</summary>
+        /// <summary>Right click / Enter / the button: put it on through the hub (its blocking and the item's own refusal), or take it
+        /// off when it is on (<see cref="TakeOff"/>).</summary>
         private void PutOn(string id)
         {
             var w = Get(id);
             if (w == null) return;
             _selected = id;
-            if (w.Worn) { Say("The " + w.Name + " is already equipped. Struggle free with F, or unlock it with the Handcuff Key (P)."); Redraw(); return; }
+            if (w.Worn) { TakeOff(w); return; }
             var hub = HubController.Instance;
             if (hub == null) { Say("Restraints are not available right now."); return; }
             int before = ScreenMessages.Count;
             bool on = hub.Choose(w);
             Say(ScreenMessages.Since(before) ?? (on ? "Equipped: " + w.Name : "The " + w.Name + " could not be equipped."));
+            Redraw();
+        }
+
+        /// <summary>Takes an equipped restraint off (RtHub_Removed by=player) - not while it is locked (the Handcuff Key opens it) or a
+        /// mission holds it.</summary>
+        private void TakeOff(Wearable w)
+        {
+            if (Missions.StruggleLocked(w)) Say("A mission holds the " + w.Name + " - it can't be taken off now.");
+            else if (Locking.IsLocked(w)) Say("The " + w.Name + " is locked - only the Handcuff Key opens it (P).");
+            else
+            {
+                int before = ScreenMessages.Count;
+                Missions.TakeOff(w, "player");
+                Say(ScreenMessages.Since(before) ?? (w.Worn ? "The " + w.Name + " could not be taken off." : "Taken off: " + w.Name));
+            }
             Redraw();
         }
 
@@ -229,7 +245,7 @@ namespace FMF.Ui
             _shown = Shape();
             bool blocking = RestraintHub.Plugin.BlockEachOther.Value;
             _blocking.text = "Restraint rules: " + (blocking ? "On" : "Off") + "   (" + KeySpec.Short(RestraintHub.Plugin.ToggleConflictsKey.Value) + ")";
-            _blocking.transform.parent.GetComponent<Image>().color = blocking ? new Color(0.24f, 0.44f, 0.60f, 1f) : UiKit.KeyBack;
+            _blocking.transform.parent.GetComponent<Image>().color = blocking ? UiKit.SelectFill : UiKit.KeyBack;
 
             _cardIds.Clear();
             UiKit.Clear(_worn);
@@ -341,7 +357,8 @@ namespace FMF.Ui
             bool lockable = Locking.Lockable(w);
             _lockLabel.text = !worn || !lockable ? (lockable ? "Lock  (P)" : "Can't be locked") : Locking.IsLocked(w) ? "Unlock with key  (P)" : "Lock  (P)";
             _lockLabel.color = worn && lockable ? UiKit.Text : UiKit.Muted;
-            _putLabel.text = worn ? "Equipped" : "Equip  (right click)";
+            bool held = Locking.IsLocked(w) || Missions.StruggleLocked(w);
+            _putLabel.text = !worn ? "Equip  (right click)" : held ? "Locked" : "Take off  (right click)";
         }
 
         private static string Value(RestraintSetting s)

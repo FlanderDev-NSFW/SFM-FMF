@@ -1023,3 +1023,26 @@ mission lock (`RtHub_Apply` with seconds) already holds her; there is no mission
 "lock: Hogtie Locked", the worn list "Hogtie [locked] (P unlock)" (the F hint gone, screenshot); F held 5 s -> still in, no
 escape; Placed tab "0.0 m away · in use · locked"; P with the Handcuff Key -> "lock: Hogtie Unlocked", "RtHub_Removed Hogtie by key".
 Negative control, Hogtie unchanged: P -> "lock: Hogtie NotLockable", the list "Hogtie (F)". Tests: FMF 168, RestraintHub 74.
+
+## UI round: sets order, highlight, taking off, preview mouse (2026-12-10, L3; asked for by the user)
+
+- **By set:** the game's sets first, then the packs' and mods' (`Registry.Sets`; a set is the game's when any of its items is), each
+  under a heading (GAME / PACKS & MODS). Unit test with a game set named after the packs' in the alphabet.
+- **Highlight:** the chosen entry of a list was `Select` (0.31, 0.62, 0.83) - buttons show their colour 1.3 times brighter, so it
+  was drawn (0.40, 0.81, 1.0), about 1.8:1 against the white text. Now `UiKit.SelectFill` (0.13, 0.28, 0.43) with a 5 px `Select`
+  bar at the left (`UiKit.RailButton`; Wardrobe and Settings lists), also the open tab and the on-state of toggles (By set, restraint
+  rules, settings On). Measured in the screenshot: (59, 119, 186) while hovered, about 4.6:1.
+- **Restraints:** right click / Enter / the button on an equipped restraint takes it off (`Missions.TakeOff(w, "player")`,
+  `RtHub_Removed ... by player`); refused while locked or held by a mission (the button reads "Locked"). Evidence: Spreader Bar right
+  click -> "Equipped", right click on its equipped card -> "Taken off", RtHub_Removed by player. Control: equipped again, P (locked),
+  right click -> "locked - only the Handcuff Key opens it (P)", still worn.
+- **Preview** (`Ui/Preview.cs`, all four tabs): on the picture (the topmost UI under the mouse, so not the < > buttons) a left drag
+  turns (0.4 deg/px) and tilts (0.3 deg/px, -15..70 deg), the wheel zooms (x0.88 per notch, 1.0-6.5 m), a right drag moves the
+  point looked at (metres per pixel at her distance; kept within +-0.6 m across her and from her feet to above her head), a middle
+  click resets. A hint line sits at the picture's bottom. Saved outfit pictures show the view as it is.
+  Evidence (Restraints tab, camera read back): 200 px drag -> yaw 192.6 -> 272.6; 100 px down -> pitch 2 -> 32; 3 notches -> 4.31 ->
+  3.37 m; a long right drag stops at the limit; middle click -> exactly the start pose; screenshot zoomed on her legs with the bar.
+  Controls: a drag and 3 notches outside the picture changed nothing; the game's main camera did not move from the wheel or drags;
+  a right drag on the Wardrobe's preview equipped nothing.
+- Bridge: `game drag x0 y0 x1 y1 [--button]` and `game scroll <notches> --at x y` were added for this (SfmBridge).
+

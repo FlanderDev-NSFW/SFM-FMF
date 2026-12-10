@@ -242,7 +242,7 @@ namespace FMF.Ui
                 }
                 var mod = m;
                 bool on = m.Name == _selected && _search.Length == 0;
-                var b = UiKit.Button(_rail, "Mod " + m.Name, on ? UiKit.Select : new Color(0, 0, 0, 0), () => { StopCapture(); _selected = mod.Name; _search = ""; _searchField?.SetTextWithoutNotify(""); _rowScroll.verticalNormalizedPosition = 1f; Say(""); Redraw(); });
+                var b = UiKit.RailButton(_rail, "Mod " + m.Name, on, () => { StopCapture(); _selected = mod.Name; _search = ""; _searchField?.SetTextWithoutNotify(""); _rowScroll.verticalNormalizedPosition = 1f; Say(""); Redraw(); });
                 b.GetComponent<RectTransform>().sizeDelta = new Vector2(RailW, 38);
                 var label = UiKit.Label(b.transform, "Name", m.Name, 17, UiKit.Text);
                 UiKit.Stretch(label.rectTransform, 22, 0, 90, 0);
@@ -383,7 +383,7 @@ namespace FMF.Ui
             if (t == typeof(bool))
             {
                 bool v = (bool)e.BoxedValue;
-                var b = UiKit.TextButton(row, "Toggle", v ? "On" : "Off", 17, v ? new Color(0.24f, 0.44f, 0.60f, 1f) : UiKit.KeyBack, UiKit.Text, () => Set(mod, e, !v), out _);
+                var b = UiKit.TextButton(row, "Toggle", v ? "On" : "Off", 17, v ? UiKit.SelectFill : UiKit.KeyBack, UiKit.Text, () => Set(mod, e, !v), out _);
                 UiKit.Place(b.GetComponent<RectTransform>(), cx + 160, 24, 120, 44);
             }
             else if (Options(e) != null)

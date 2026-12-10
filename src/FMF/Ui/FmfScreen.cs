@@ -30,7 +30,7 @@ namespace FMF.Ui
         private static readonly string[] TabHints =
         {
             "Q / E  tab      Z / X  category      Left click · Space  preview      Right click · Enter  equip / unequip      Esc  close (discards the preview)",
-            "Q / E  tab      Left click  select      Right click · Enter  equip      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
+            "Q / E  tab      Left click  select      Right click · Enter  equip / take off      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
             "Q / E  tab      Left click  select      Right click · Enter  place here / pick up      Esc  close",
             "Q / E  tab      Left click · Space  preview      Right click · Enter  wear the outfit      F2  rename      Del  delete (twice)      Esc  close (discards the preview)",
             "Q / E  tab      Left click  change (on / off, < >, - +, key: then press the key)      Default  back to the default      Page Up / Down  scroll      Esc  close",
@@ -128,7 +128,7 @@ namespace FMF.Ui
             _tab = (tab + TabNames.Length) % TabNames.Length;
             for (int i = 0; i < TabNames.Length; i++)
             {
-                _tabBacks[i].color = i == _tab ? UiKit.Select : new Color(0, 0, 0, 0);
+                _tabBacks[i].color = i == _tab ? UiKit.SelectFill : new Color(0, 0, 0, 0);
                 _tabLabels[i].color = i == TabNames.Length - 1 && i != _tab ? UiKit.Muted : UiKit.Text;
             }
             UiKit.Clear(_body);

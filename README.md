@@ -24,11 +24,14 @@ Press **U** (or TAB -> **FMF**). **Q / E** switch tabs, **Esc** closes. The game
 
 | Tab | What |
 |---|---|
-| **Wardrobe** | all clothing - the game's and the packs' - by slot or by set, with pictures and search. Left click / Space: preview on her (undone when you close). Right click / Enter: equip / unequip. |
-| **Restraints** | what she has equipped (lock state, settings) and what can go on. Right click / Enter: equip. **P** locks / unlocks (the game's Handcuff Key opens a lock), **arrow keys** change a setting, **V** switches the restraint rules. |
+| **Wardrobe** | all clothing - the game's and the packs' - by slot or by set (the game's sets first, then the packs'), with pictures and search. Left click / Space: preview on her (undone when you close). Right click / Enter: equip / unequip. |
+| **Restraints** | what she has equipped (lock state, settings) and what can go on. Right click / Enter: equip, or take off (not while locked). **P** locks / unlocks (the game's Handcuff Key opens a lock), **arrow keys** change a setting, **V** switches the restraint rules. |
 | **Placed** | restraints placed in the world (Hogtie, Wall Restraint ...). **Place**: the screen closes and a copy follows the cross in the view, outlined green where it fits and red where not (with the reason) - tilt the view for nearer or farther, **← / →** turn it, **Enter** places it, **Backspace** cancels. Pick one up again here. |
 | **Outfits** | saved outfits, shared by all saves: save what she wears, preview, wear (with or without its restraints), rename (F2), delete. |
 | **Settings** | the settings of FMF and of every installed mod, with search; most change at once. |
+
+The **live preview** of her: drag to turn her, the mouse wheel zooms, a right drag moves the view (it stays on her), a middle click
+puts the view back.
 
 The game's rules stay: only owned items can be equipped (buy them in the **PC Online Shop** - FMF pack items with a price are
 sold there too), and clothes that cover her go on only near her coat (as in the game's own menu). Restraints come off by

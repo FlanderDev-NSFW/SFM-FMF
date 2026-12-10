@@ -316,16 +316,29 @@ namespace FMF.Ui
             var cats = Categories();
             if (!cats.Contains(_category)) _category = cats.FirstOrDefault() ?? "";
             UiKit.Clear(_rail);
+            // By set: the game's sets first, then the packs' and mods' (Registry.Sets), each under a heading.
+            var gameSets = _bySet ? new HashSet<string>(Reg.Query(ItemKind.Clothing).Where(i => i.Source == ItemSource.Game).Select(i => i.Set ?? ""), StringComparer.OrdinalIgnoreCase) : null;
+            bool headings = _bySet && cats.Any(gameSets.Contains) && cats.Any(c => !gameSets.Contains(c));
+            const float HeadingH = 28f;
+            float rowH = Math.Min(46f, (760f - (headings ? 2f * (HeadingH + 2f) : 0f) - 2f * (cats.Count - 1)) / Math.Max(cats.Count, 1));
+            bool? lastGame = null;
             foreach (string c in cats)
             {
                 string cat = c;
+                if (headings && lastGame != gameSets.Contains(cat))
+                {
+                    lastGame = gameSets.Contains(cat);
+                    var head = UiKit.Label(_rail, "Group " + (lastGame.Value ? "Game" : "Mods"), lastGame.Value ? "GAME" : "PACKS & MODS", 13, UiKit.Muted);
+                    head.rectTransform.sizeDelta = new Vector2(300, HeadingH);
+                    head.margin = new Vector4(22, 6, 0, 0);
+                }
                 int n = ItemsOf(cat).Count;
                 bool on = cat == _category && _search.Length == 0;
-                var b = UiKit.Button(_rail, "Cat " + cat, on ? UiKit.Select : new Color(0, 0, 0, 0), () => { _category = cat; ClearSearch(); _scroll.verticalNormalizedPosition = 1f; Refresh(); });
-                b.GetComponent<RectTransform>().sizeDelta = new Vector2(300, Math.Min(46f, (760f - 2f * (cats.Count - 1)) / Math.Max(cats.Count, 1)));
+                var b = UiKit.RailButton(_rail, "Cat " + cat, on, () => { _category = cat; ClearSearch(); _scroll.verticalNormalizedPosition = 1f; Refresh(); });
+                b.GetComponent<RectTransform>().sizeDelta = new Vector2(300, rowH);
                 var label = UiKit.Label(b.transform, "Name", cat, cats.Count > 16 ? 16 : 19, UiKit.Text);
                 UiKit.Stretch(label.rectTransform, 22, 0, 60, 0);
-                var count = UiKit.Label(b.transform, "Count", n > 0 ? n.ToString() : "", 15, UiKit.Muted, TextAlignmentOptions.MidlineRight);
+                var count = UiKit.Label(b.transform, "Count", n > 0 ? n.ToString() : "", 15, on ? UiKit.Text : UiKit.Muted, TextAlignmentOptions.MidlineRight);
                 UiKit.Stretch(count.rectTransform, 200, 0, 20, 0);
             }
 
@@ -342,8 +355,8 @@ namespace FMF.Ui
         private void SetModeLook()
         {
             if (_modeSlot == null) return;
-            _modeSlot.transform.parent.GetComponent<Image>().color = _bySet ? UiKit.KeyBack : new Color(0.24f, 0.44f, 0.60f, 1f);
-            _modeSet.transform.parent.GetComponent<Image>().color = _bySet ? new Color(0.24f, 0.44f, 0.60f, 1f) : UiKit.KeyBack;
+            _modeSlot.transform.parent.GetComponent<Image>().color = _bySet ? UiKit.KeyBack : UiKit.SelectFill;
+            _modeSet.transform.parent.GetComponent<Image>().color = _bySet ? UiKit.SelectFill : UiKit.KeyBack;
         }
 
         private void Card(ItemDef item, List<string> result)

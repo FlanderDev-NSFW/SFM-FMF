@@ -29,7 +29,9 @@ namespace FMF.Tests
             Check(reg.Query(ItemKind.Clothing, Slot.Neck).Select(i => i.Name).SequenceEqual(new[] { "ChainCollar", "PetCollar" }), "query by kind and slot, sorted by set");
             Check(reg.Query(ItemKind.Clothing).Select(i => i.Slot).SequenceEqual(new[] { Slot.Neck, Slot.Neck, Slot.Top, Slot.Underwear, Slot.PiercingsBody }), "clothing in the Wardrobe's slot order");
             Check(reg.Query(text: "sweater").Count == 2 && reg.Query(text: "pet coll").Count == 1, "search matches every word in the name or the set");
-            Check(reg.Sets(ItemKind.Clothing).Select(kv => kv.Key + ":" + kv.Value).SequenceEqual(new[] { "Adult Sweater:2", "Chain Collar:1", "NipplePiercings:1", "Pet Collar:1" }), "sets with counts for 'By set'");
+            reg.Add(Cloth("game/WildBeast/0", Slot.Top, "Wild Beast", ItemSource.Game), "game");
+            Check(reg.Sets(ItemKind.Clothing).Select(kv => kv.Key + ":" + kv.Value).SequenceEqual(new[] { "Adult Sweater:2", "Wild Beast:1", "Chain Collar:1", "NipplePiercings:1", "Pet Collar:1" }),
+                "sets with counts for 'By set': the game's first, then packs and mods, each in name order");
             var refused = reg.ReplaceSource("game", new[] { Cloth("game/Sweater/0", Slot.Top), Cloth("cl/PetCollar/PetCollar", Slot.Neck) });
             Check(reg.Get("game/Sweater/1") == null && reg.Get("game/Sweater/0") != null && refused.Count == 1 && refused[0].StartsWith("cl/PetCollar/PetCollar"),
                 "ReplaceSource swaps a source's items; an id another source owns is refused");

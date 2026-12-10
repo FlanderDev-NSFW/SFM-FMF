@@ -68,13 +68,23 @@ namespace FMF.Logic.Core
             return list;
         }
 
-        /// <summary>The sets present (for "By set"), each with its count, in name order.</summary>
+        /// <summary>The sets present (for "By set"), each with its count: the game's sets first, then those of packs and mods, each
+        /// group in name order. A set counts as the game's when any of its items is.</summary>
         public List<KeyValuePair<string, int>> Sets(ItemKind kind)
         {
             var counts = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var game = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in _items.Values)
-                if (item.Kind == kind) counts[item.Set ?? ""] = (counts.TryGetValue(item.Set ?? "", out int n) ? n : 0) + 1;
-            return new List<KeyValuePair<string, int>>(counts);
+            {
+                if (item.Kind != kind) continue;
+                string set = item.Set ?? "";
+                counts[set] = (counts.TryGetValue(set, out int n) ? n : 0) + 1;
+                if (item.Source == ItemSource.Game) game.Add(set);
+            }
+            var list = new List<KeyValuePair<string, int>>();
+            foreach (var kv in counts) if (game.Contains(kv.Key)) list.Add(kv);
+            foreach (var kv in counts) if (!game.Contains(kv.Key)) list.Add(kv);
+            return list;
         }
 
         private static bool Matches(ItemDef item, string text)
