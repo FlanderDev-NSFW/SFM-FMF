@@ -263,7 +263,7 @@ namespace FMF.Ui
             }
             _title.text = sel.Name;
             _file.text = sel.File + " · saved at once · * may need a restart";
-            if (sel.Name == "FMF") KeptRow();
+            if (sel.Name == "FMF") { KeptRow(); PicturesRow(); }
             string section = null;
             int n = 0;
             foreach (var e in Entries(sel.Config))
@@ -310,6 +310,30 @@ namespace FMF.Ui
                 Plugin.Logger.LogInfo("[SFM-ACCEPT] migration: " + n + " kept Cosplay Loader ids forgotten (gone with the next save)");
                 Say(n + " kept items forgotten - gone from this save when it is saved next.");
                 Redraw();
+            }, out _);
+            UiKit.Place(b.GetComponent<RectTransform>(), RowW - 440, 24, 340, 44);
+            UiKit.Frame(b.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);
+        }
+
+        /// <summary>FMF's page: make every item picture again (the game's clothes are pictured once, in her pose and shape of that
+        /// moment; pack pictures are redrawn when their files change anyway).</summary>
+        private void PicturesRow()
+        {
+            var head = UiKit.Label(_rows, "Section Pictures", "ITEM PICTURES", 15, UiKit.Muted);
+            head.rectTransform.sizeDelta = new Vector2(RowW, 34);
+            head.alignment = TextAlignmentOptions.BottomLeft;
+            var row = UiKit.Rect(_rows, "Pictures");
+            row.sizeDelta = new Vector2(RowW, 92);
+            UiKit.Fill(row, new Color(0.16f, 0.20f, 0.30f, 0.4f));
+            var name = UiKit.Label(row, "Name", "Redraw item pictures", 19, UiKit.Text);
+            UiKit.Place(name.rectTransform, 18, 8, RowW - 480, 30);
+            var d = UiKit.Label(row, "Desc", "The Wardrobe's pictures are drawn once and kept in BepInEx/cache/FMF/icons. Redraw them after her body or a pack changed; they are drawn again as the Wardrobe shows them.", 14, UiKit.Muted, TextAlignmentOptions.TopLeft);
+            UiKit.Place(d.rectTransform, 18, 40, RowW - 480, 48);
+            d.enableWordWrapping = true;
+            var b = UiKit.TextButton(row, "Redraw", "Redraw pictures", 16, UiKit.KeyBack, UiKit.Text, () =>
+            {
+                int n = Icons.ForgetAll();
+                Say(n + " pictures removed - the Wardrobe draws them again as it shows them.");
             }, out _);
             UiKit.Place(b.GetComponent<RectTransform>(), RowW - 440, 24, 340, 44);
             UiKit.Frame(b.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);

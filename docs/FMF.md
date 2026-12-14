@@ -1046,3 +1046,17 @@ Negative control, Hogtie unchanged: P -> "lock: Hogtie NotLockable", the list "H
   a right drag on the Wardrobe's preview equipped nothing.
 - Bridge: `game drag x0 y0 x1 y1 [--button]` and `game scroll <notches> --at x y` were added for this (SfmBridge).
 
+## Small fixes before release (2026-12-14, L3)
+
+- **Dark clothes on dark cards:** a soft light spot (`Icons.Backdrop`, a 64 px radial texture, light blue-grey, 30 % at the centre)
+  behind every Wardrobe picture. Screenshot: Latex Pony's black parts stand out (they were nearly invisible).
+- **Redraw pictures** (Settings > FMF, "ITEM PICTURES"): `Icons.ForgetAll` drops the memory and disk cache. Evidence: 185 files ->
+  "all pictures forgotten (185 files)" -> 0; the Wardrobe drew the shown ones again (12 files, 4-25 ms each).
+- **Outfit pictures from the start view:** `Preview.Snapshot` sets the start view, renders, reads and puts the player's view back.
+  Evidence: Outfits preview zoomed 6 notches and turned 44 deg, "Save current" -> the PNG shows her whole body from the front; the
+  camera after saving is where the player left it.
+- **Wear the whole set** (Wardrobe, By set, sets with more than one item): every owned piece not worn goes on for good through the
+  try-on (one piece per slot) and the coat rule; unowned and coat-refused pieces are named. Evidence: Latex Pony -> "Wearing the set
+  Latex Pony.", all 10 cards "Equipped", on her in the preview (screenshot), still worn after closing and reopening. Control: the
+  second click -> "Nothing more of Latex Pony to put on." The header row was re-laid (title auto-size 20-30, search 290 px).
+

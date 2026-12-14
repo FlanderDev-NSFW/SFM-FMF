@@ -165,6 +165,47 @@ namespace FMF.Ui
             catch (Exception e) { Plugin.Logger.LogWarning("icon: " + itemId + " cache not removed: " + e.Message); }
         }
 
+        /// <summary>Settings > FMF "Redraw item pictures": every icon is made again when next shown (memory and disk cache dropped).
+        /// Returns how many cached files were removed.</summary>
+        public static int ForgetAll()
+        {
+            _loaded.Clear();
+            int n = 0;
+            try
+            {
+                if (Directory.Exists(Folder))
+                    foreach (string f in Directory.GetFiles(Folder, "*.png")) { File.Delete(f); n++; }
+            }
+            catch (Exception e) { Plugin.Logger.LogWarning("icon: cache not fully removed: " + e.Message); }
+            Plugin.Logger.LogInfo("[SFM-ACCEPT] icon: all pictures forgotten (" + n + " files)");
+            return n;
+        }
+
+        /// <summary>A soft light spot behind item pictures, so dark clothes (black latex, a dark jacket) stand out from the dark card.</summary>
+        public static Texture2D Backdrop
+        {
+            get
+            {
+                if (_backdrop != null) return _backdrop;
+                const int n = 64;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "FMF icon backdrop", wrapMode = TextureWrapMode.Clamp };
+                var pixels = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                        float r = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
+                        float a = 0.30f * (1f - r * r) * (1f - r * r);
+                        pixels[y * n + x] = new Color(0.80f, 0.85f, 0.95f, a);
+                    }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                return _backdrop = tex;
+            }
+        }
+        private static Texture2D _backdrop;
+
         private static string Sanitize(string id)
         {
             var chars = id.ToCharArray();

@@ -81,6 +81,13 @@ namespace FMF.Ui
             if (_camera == null) return;
             try { MouseInput(); }
             catch (System.Exception e) { Plugin.Fail("preview mouse", e); _drag = 0; }
+            Place();
+        }
+
+        /// <summary>Puts the camera where the view says.</summary>
+        private void Place()
+        {
+            if (_camera == null) return;
             var player = PlayerController.Instance;
             var avatar = player == null || player.Pca == null ? null : player.Pca.Animator;
             if (avatar == null) return;
@@ -148,20 +155,31 @@ namespace FMF.Ui
             return Mathf.Abs(RectTransformUtility.WorldToScreenPoint(cam, corners[1]).y - RectTransformUtility.WorldToScreenPoint(cam, corners[0]).y);
         }
 
-        /// <summary>The picture as it was last rendered, as a new texture (the caller destroys it); null without a camera.</summary>
+        /// <summary>The picture from the start view (in front of her, the whole body - however the player turned or zoomed it), as a new
+        /// texture (the caller destroys it); null without a camera. The player's view is put back afterwards.</summary>
         public Texture2D Snapshot()
         {
             if (_texture == null || _camera == null) return null;
             var previous = RenderTexture.active;
+            float yaw = _yaw, pitch = _pitch, distance = _distance;
+            var pan = _pan;
             try
             {
+                ResetView();
+                Place();
+                _camera.Render();
                 RenderTexture.active = _texture;
                 var tex = new Texture2D(_texture.width, _texture.height, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, _texture.width, _texture.height), 0, 0);
                 tex.Apply();
                 return tex;
             }
-            finally { RenderTexture.active = previous; }
+            finally
+            {
+                RenderTexture.active = previous;
+                _yaw = yaw; _pitch = pitch; _distance = distance; _pan = pan;
+                Place();
+            }
         }
 
         public void Destroy()

@@ -30,6 +30,7 @@ namespace FMF.Ui
         private readonly Dictionary<IntPtr, string> _cardIds = new Dictionary<IntPtr, string>();
         private RectTransform _rail, _grid;
         private ScrollRect _scroll;
+        private Button _wearSet;
         private TextMeshProUGUI _title, _count, _name, _slot, _source, _effect, _covers, _owned, _changes, _status, _wearLabel, _modeSlot, _modeSet;
         private Preview _preview;
         private bool _bySet;
@@ -74,11 +75,17 @@ namespace FMF.Ui
 
             // Middle: the category's title and the grid.
             _title = UiKit.Label(body, "Title", "", 30, UiKit.Text);
-            UiKit.Place(_title.rectTransform, GridX + 26, 18, 400, 44);
+            UiKit.Place(_title.rectTransform, GridX + 26, 18, 330, 44);
+            _title.enableAutoSizing = true;
+            _title.fontSizeMin = 20;
+            _title.fontSizeMax = 30;
             _searchField = UiKit.TextField(body, "Search", _search, "Search all clothing", 17, v => { _search = v.Trim(); _scroll.verticalNormalizedPosition = 1f; Refresh(); }, null);
-            UiKit.Place(_searchField.GetComponent<RectTransform>(), GridX + 430, 20, 360, 42);
+            UiKit.Place(_searchField.GetComponent<RectTransform>(), GridX + 362, 20, 290, 42);
+            _wearSet = UiKit.TextButton(body, "WearSet", "Wear the whole set", 16, UiKit.KeyBack, UiKit.Text, WearSet, out _);
+            UiKit.Place(_wearSet.GetComponent<RectTransform>(), GridX + 662, 20, 180, 42);
+            UiKit.Frame(_wearSet.gameObject, new Color(0.34f, 0.38f, 0.48f, 1f), 1f);
             _count = UiKit.Label(body, "Count", "", 18, UiKit.Muted, TextAlignmentOptions.MidlineRight);
-            UiKit.Place(_count.rectTransform, GridX + GridW - 166, 18, 140, 44);
+            UiKit.Place(_count.rectTransform, GridX + GridW - 116, 18, 90, 44);
             var area = UiKit.Place(UiKit.Rect(body, "GridArea"), GridX + 20, 74, GridW - 40, 800);
             _grid = UiKit.ScrollArea(area, out _scroll);
             var grid = _grid.gameObject.AddComponent<GridLayoutGroup>();
@@ -219,6 +226,33 @@ namespace FMF.Ui
             Refresh();
         }
 
+        /// <summary>"Wear the whole set" (By set): every owned piece of the chosen set goes on for good, through the same rules as a
+        /// right click (one piece per slot - the try-on decides; the coat rule). Unowned pieces are named.</summary>
+        private void WearSet()
+        {
+            if (!_bySet || _search.Length > 0) return;
+            var t = new TryOn(Reg, _baseline);
+            var skipped = new List<string>();
+            var farFromCoat = new List<string>();
+            int added = 0;
+            foreach (var item in Reg.Query(ItemKind.Clothing, set: _category))
+            {
+                if (_baseline.Exists(b => Logic.ItemId.Same(b, item.Id))) continue;
+                if (!Owned(item)) { skipped.Add(item.Name); continue; }
+                if (Clothes.CoatRefusal(item) != null) { farFromCoat.Add(item.Name); continue; }
+                if (!t.Result().Exists(r => Logic.ItemId.Same(r, item.Id))) t.Toggle(item.Id);
+                added++;
+            }
+            _baseline = t.Result();
+            _try = new TryOn(Reg, _baseline);
+            Apply();
+            var notes = new List<string>();
+            if (skipped.Count > 0) notes.Add("Not owned: " + string.Join(", ", skipped));
+            if (farFromCoat.Count > 0) notes.Add("She must stand near her coat for: " + string.Join(", ", farFromCoat));
+            Say((added == 0 ? "Nothing more of " + _category + " to put on." : "Wearing the set " + _category + ".") + (notes.Count == 0 ? "" : " " + string.Join(". ", notes) + "."));
+            Refresh();
+        }
+
         /// <summary>Enter: wear every previewed change (unowned items, and covering items away from the coat, are left out, said so).</summary>
         private void CommitAll()
         {
@@ -343,6 +377,7 @@ namespace FMF.Ui
             }
 
             var items = Shown();
+            if (_wearSet != null) _wearSet.gameObject.SetActive(_bySet && _search.Length == 0 && items.Count > 1);
             _title.text = _search.Length > 0 ? "Search results" : _category;
             _count.text = items.Count + (items.Count == 1 ? " item" : " items");
             UiKit.Clear(_grid);
@@ -375,6 +410,10 @@ namespace FMF.Ui
             var icon = IconFor(item);
             if (icon != null)
             {
+                var back = UiKit.Rect(iconBox, "Backdrop").gameObject.AddComponent<RawImage>();
+                back.texture = Icons.Backdrop;
+                back.raycastTarget = false;
+                UiKit.Stretch(back.rectTransform, 4, 0, 4, 0);
                 var raw = UiKit.Rect(iconBox, "Icon").gameObject.AddComponent<RawImage>();
                 raw.texture = icon;
                 raw.raycastTarget = false;

@@ -24,7 +24,7 @@ Press **U** (or TAB -> **FMF**). **Q / E** switch tabs, **Esc** closes. The game
 
 | Tab | What |
 |---|---|
-| **Wardrobe** | all clothing - the game's and the packs' - by slot or by set (the game's sets first, then the packs'), with pictures and search. Left click / Space: preview on her (undone when you close). Right click / Enter: equip / unequip. |
+| **Wardrobe** | all clothing - the game's and the packs' - by slot or by set (the game's sets first, then the packs'; **Wear the whole set** puts on every owned piece of a set), with pictures and search. Left click / Space: preview on her (undone when you close). Right click / Enter: equip / unequip. |
 | **Restraints** | what she has equipped (lock state, settings) and what can go on. Right click / Enter: equip, or take off (not while locked). **P** locks / unlocks (the game's Handcuff Key opens a lock), **arrow keys** change a setting, **V** switches the restraint rules. |
 | **Placed** | restraints placed in the world (Hogtie, Wall Restraint ...). **Place**: the screen closes and a copy follows the cross in the view, outlined green where it fits and red where not (with the reason) - tilt the view for nearer or farther, **← / →** turn it, **Enter** places it, **Backspace** cancels. Pick one up again here. |
 | **Outfits** | saved outfits, shared by all saves: save what she wears, preview, wear (with or without its restraints), rename (F2), delete. |
@@ -55,7 +55,8 @@ The restraint keys and rules are in `BepInEx/config/FlanderDev.SFM.RestraintHub.
 - **Packs:** FMF packs go into `BepInEx/plugins/FMF/Packs/<pack>/`; Cosplay Loader packs stay in `ModCosplays`. Making a pack:
   `docs/PackFormat.md` in FMF's repository.
 - **Missions:** Custom Missions v2 scripts can equip / unequip clothes (`FMF_*`, `docs/Missions.md`) and restraints (`RtHub_*`).
-- Saved outfits are files in `BepInEx/config/FMF/Outfits`; item pictures are cached in `BepInEx/cache/FMF/icons`.
+- Saved outfits are files in `BepInEx/config/FMF/Outfits` (their picture is always the front view, whatever the preview shows); item
+  pictures are cached in `BepInEx/cache/FMF/icons` - Settings > FMF > **Redraw pictures** makes them again (after her body or a pack changed).
 - Escape inside a text field (search, outfit name) only leaves the field; a second Escape closes the screen.
 
 Single-player / offline only. Code: MIT licence (`LICENSE.txt`).
