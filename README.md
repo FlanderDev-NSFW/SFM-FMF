@@ -43,7 +43,6 @@ struggling (hold **F**) or with the Handcuff Key, not from the menu.
 | Setting | Default | |
 |---|---|---|
 | Items.EverythingAvailable | false | every FMF pack item is owned from the start |
-| UI.CostumeTabOpensFmf | true | the Inventory's Costume tab opens FMF's Wardrobe (false: the game's own page) |
 | Packs.LiveReload | true | reload a pack while the game runs when its files change (for pack authors) |
 
 The restraint keys and rules are in `BepInEx/config/FlanderDev.SFM.RestraintHub.cfg` ("Restraint keys & rules" on the Settings tab).

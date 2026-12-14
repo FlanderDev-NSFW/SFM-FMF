@@ -726,7 +726,7 @@ Space, Enter, Delete, F2, P, V, Z / X, arrows, Page Up / Down, the panel key U) 
 
 **Not checked:** a real keyboard (L4: typing speed, Shift, non-Latin layouts), a duplicate outfit name.
 
-## UI, step 7 - the game's Costume tab opens the Wardrobe (2026-11-27, L3)
+## UI, step 7 - the game's Costume tab opens the Wardrobe (2026-11-27, L3; removed 2026-12-14)
 
 **What** (`Ui/CostumeTab.cs`; UI decision "costumes only in FMF"): a postfix on `InventoryPanelView.OnClickCategory` - when the
 view's `currentCategory` became `ItemCategory.Cosplay` (a click on Costume, or the Inventory's own Q / E) it hides the game's costume
@@ -1059,4 +1059,11 @@ Negative control, Hogtie unchanged: P -> "lock: Hogtie NotLockable", the list "H
   try-on (one piece per slot) and the coat rule; unowned and coat-refused pieces are named. Evidence: Latex Pony -> "Wearing the set
   Latex Pony.", all 10 cards "Equipped", on her in the preview (screenshot), still worn after closing and reopening. Control: the
   second click -> "Nothing more of Latex Pony to put on." The header row was re-laid (title auto-size 20-30, search 290 px).
+
+## The game's menus stay the game's (2026-12-14; the user: FMF must not take over the game's menu buttons)
+
+`Ui/CostumeTab.cs` is removed (UI step 7): Inventory -> Costume shows the game's own costume page again, and the config entry
+`UI.CostumeTabOpensFmf` is gone (BepInEx keeps an old line in existing cfg files as an orphan; it does nothing). FMF only adds ways
+in - its TAB-menu entry and U - and redirects no game button. The remaining Harmony patches are data and rules (costume records,
+saves, the hub's input and handcuff rules, messages, Escape in FMF's own text fields), none on a game menu.
 

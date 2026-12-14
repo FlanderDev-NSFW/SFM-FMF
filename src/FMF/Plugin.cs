@@ -43,7 +43,6 @@ namespace FMF
             Wardrobe.Apply(harmony);
             Ui.ScreenMessages.Apply(harmony);
             Ui.FieldEscape.Apply(harmony);
-            Ui.CostumeTab.Apply(harmony, Config);
             ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowChest>();
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
@@ -113,7 +112,6 @@ namespace FMF
                 Ui.MenuEntry.Tick();
                 Clothing.PackWatcher.Tick();
                 Plugin.ShowNotice();
-                Ui.CostumeTab.Tick();
                 Ui.FmfScreen.Tick();
                 Ui.PlacingMode.Tick();
                 Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed
