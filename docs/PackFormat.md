@@ -81,6 +81,30 @@ All paths in the json files are relative to the pack folder and must stay inside
 | `model` | required | a `.glb` (see Models) |
 | `material` | optional | how it looks (see Materials). Missing: plain white |
 | `icon` | optional | a PNG / JPEG for the Wardrobe; missing: FMF renders one from the model (with the Wardrobe, not built yet) |
+| `connectors` | optional | points FMF's links (chains, ropes, leashes) hook to while she wears it - see Connectors |
+
+## Connectors
+
+A collar's ring, a cuff's D-ring: while she wears the item, each connector is a point in FMF's Links tab (and the aiming mode) that
+a link can be hooked to - to an anchor in the world (it then holds her) or to another point on her (for looks).
+
+```json
+"connectors": [
+  { "id": "front", "name": "Collar ring", "bone": "Neck", "offset": [0, 0.02, 0.06], "pull": "body", "capacity": 2 }
+]
+```
+
+| Field | | |
+|---|---|---|
+| `id` | required | letters, digits, `.`, `_`, `-`; unique in the item. Saves keep it (`cloth:<item id>#<id>`): never change it |
+| `name` | recommended | shown in the Links tab; missing: the item's name and the id |
+| `bone` | required | the bone it moves with - one of her bones (as for models), or `Nipple_L` / `Nipple_R` (the game's piercing points; their +z points out of the nipple) |
+| `offset` | optional | `[x, y, z]` in the bone's own coordinates (its scale applies: her Neck bone is scaled about 1.3, so 0.05 is about 6.5 cm); default `[0, 0, 0]` |
+| `pull` | optional | what a link to the world does: `body` (holds her - the default), `breast-left` / `breast-right` (draws that breast first, through BreastPhysics), `none` (for looks) |
+| `capacity` | optional | how many links it takes, 1-8; default 1 |
+
+An error in a connector leaves the item out (as other errors do). FMF's own measured points for the game's collars are in
+`src/FMF/Links/GameConnectors.cs` - a guide for offsets on the Neck bone.
 
 ## Models
 

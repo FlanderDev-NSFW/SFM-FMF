@@ -65,6 +65,49 @@ on_equip:
 		Log("She put the bell on: " + _eventdata.by)
 ```
 
+## Links (RestraintHub 2.7, `RtHub_ApiVersion()` 2)
+
+FMF's links - chains, ropes and leashes between connection points (README, "Links") - have `RtHub_*` functions too. A point is
+named by its **key**, the same in the Links tab's log lines, the events and saves:
+
+- on her: `cloth:<item id>#<point>` (`cloth:game/SuitLuxe/0#ring`, `cloth:fmf/nipple-rings#left`) or `worn:<restraint>#<point>`
+  (`worn:ShockCollar#front`, `worn:SpreaderBar#left`);
+- in the world: `placed:<placeable>@<stage>@<x,y,z in cm>#<point>` (FMF's floor ring, wall eye, post) or `map:<stage>@<x,y,z>`
+  (a pole or railing of the map).
+
+`RtHub_Connectors()` lists the points there now - so a mission does not build keys itself.
+
+| Function | Returns | Does |
+|---|---|---|
+| `RtHub_Connectors([where])` | List | the points there now, each with `key`, `name`, `body` (on her: true), `free` (how many more links it takes); `where`: `"body"` or `"world"` for one kind only. Map poles and railings are not listed (they are found by aiming) |
+| `RtHub_Links()` | List | the hooked links, each with `a`, `b` (keys), `kind` (`chain`, `rope`, `leash`), `length` (m) |
+| `RtHub_IsLinked(a[, b])` | Boolean | whether a link is hooked at `a` (to `b`) |
+| `RtHub_Link(a, b[, length][, kind])` | Boolean | hooks a link: `length` in m (0.3 - 5, 10 cm steps; default the points' distance + 20 cm), `kind` default `chain`. Refused when a point is not there or full, 8 links are hooked, the two are the same, or something solid is between them |
+| `RtHub_Unlink(a[, b])` | Boolean | unhooks the link between `a` and `b`, or every link at `a` |
+| `RtHub_SetLength(a, b, length)` | Boolean | changes a link's length (m) |
+
+Failures keep their reason for `RtHub_LastError()`, e.g. `Choker takes no more links`, `something is in the way (door04_door2)`.
+
+| Event | `_eventdata` | When |
+|---|---|---|
+| `RtHub_Linked` | `a`, `b`, `by` | a link was hooked: `by` = the mission's name, `player`, `load` (hooked again after a load) |
+| `RtHub_Unlinked` | `a`, `b`, `by` | a link came off: the mission's name, `player`, `escapeKey` (the escape key), `gone` (an end was taken off or picked up), `moved` (the game moved her: a warp, a stage change) |
+
+A link to the world holds her (she can't walk further than its length, doors and fast travel are refused); links on her alone are
+for looks. Links are never locked: the player can always unhook them in the Links tab.
+
+```
+listener = CreateEventListener("on_unlinked", "RtHub_Unlinked")
+points = RtHub_Connectors("world")
+if points.Count() > 0
+	if !RtHub_Link("cloth:game/GeneralUpperBody/0#ring", points[0].key, 1.5)
+		Log(RtHub_LastError())
+
+on_unlinked:
+	Log("Off: " + _eventdata.a + " by " + _eventdata.by)
+```
+
 ## Testing
 
-`tests/missions/FmfTest` is the harness used to check these functions (command files, results in the log); not for players.
+`tests/missions/FmfTest` is the harness used to check these functions, the link functions included (command files, results in the
+log); not for players.

@@ -11,12 +11,13 @@ namespace FMF.Ui
     /// FMF's full screen (UI plan 2026-11-27): a header with the tabs (Q / E), the tab's body, key hints at the bottom. It lives on
     /// a game panel (<c>InGameUiManager.Open</c> with the game's choice panel, its own box hidden), so the game shows the cursor,
     /// holds her input and closes it with Escape - then the Wardrobe puts back what she wore for good. Opened from FMF's entry in
-    /// the TAB menu. Tabs: Wardrobe, Restraints, Placed, Outfits, Settings (built); Items &amp; Toys (release 3) still to come.
+    /// the TAB menu. Tabs: Wardrobe, Restraints, Placed, Links, Outfits, Settings (built); Items &amp; Toys (release 3) still to come.
     /// </summary>
     internal static class FmfScreen
     {
         public const string PanelName = "FmfScreen";
-        private static readonly string[] TabNames = { "Wardrobe", "Restraints", "Placed", "Outfits", "Settings", "Items & Toys" };
+        private static readonly string[] TabNames = { "Wardrobe", "Restraints", "Placed", "Links", "Outfits", "Settings", "Items & Toys" };
+        public const int LinksTab = 3;
         private static BasePanelView _view;
         private static RectTransform _root, _body;
         private static TextMeshProUGUI[] _tabLabels;
@@ -26,12 +27,14 @@ namespace FMF.Ui
         private static PlacedTab _placed;
         private static SettingsTab _settings;
         private static OutfitsTab _outfits;
+        private static LinksTab _links;
         private static TextMeshProUGUI _hints;
         private static readonly string[] TabHints =
         {
             "Q / E  tab      Z / X  category      Left click · Space  preview      Right click · Enter  equip / unequip      Esc  close (discards the preview)",
             "Q / E  tab      Left click  select      Right click · Enter  equip / take off      P  lock / unlock      ← →  change setting      ↑ ↓  pick setting      V  restraint rules on / off      Esc  close",
             "Q / E  tab      Left click  select      Right click · Enter  place here / pick up      Esc  close",
+            "Q / E  tab      Left click  select      Right click · Del  unhook      ← →  length (Shift: 50 cm)      ↑ ↓  pick link      K  chain / rope / leash      H  hook a new link (aim)      Esc  close",
             "Q / E  tab      Left click · Space  preview      Right click · Enter  wear the outfit      F2  rename      Del  delete (twice)      Esc  close (discards the preview)",
             "Q / E  tab      Left click  change (on / off, < >, - +, key: then press the key)      Default  back to the default      Page Up / Down  scroll      Esc  close",
         };
@@ -62,7 +65,7 @@ namespace FMF.Ui
 
         public static bool IsOpen => _view != null && _view.gameObject != null && _view.gameObject.activeInHierarchy;
 
-        /// <summary>Opens the screen on <paramref name="tab"/> (Wardrobe 0, Restraints 1, Placed 2, Outfits 3, Settings 4).</summary>
+        /// <summary>Opens the screen on <paramref name="tab"/> (Wardrobe 0, Restraints 1, Placed 2, Links 3, Outfits 4, Settings 5).</summary>
         public static void Open(int tab)
         {
             _tab = tab;
@@ -151,13 +154,19 @@ namespace FMF.Ui
                 try { _placed.Build(_body); }
                 catch (Exception e) { Plugin.Fail("placed tab", e); }
             }
-            else if (_tab == 3)
+            else if (_tab == LinksTab)
+            {
+                _links = new LinksTab();
+                try { _links.Build(_body); }
+                catch (Exception e) { Plugin.Fail("links tab", e); }
+            }
+            else if (_tab == 4)
             {
                 _outfits = new OutfitsTab();
                 try { _outfits.Build(_body); }
                 catch (Exception e) { Plugin.Fail("outfits tab", e); }
             }
-            else if (_tab == 4)
+            else if (_tab == 5)
             {
                 _settings = new SettingsTab();
                 try { _settings.Build(_body); }
@@ -183,6 +192,8 @@ namespace FMF.Ui
             _settings = null;
             _outfits?.Close();
             _outfits = null;
+            _links?.Close();
+            _links = null;
         }
 
         public static void Close()
@@ -226,11 +237,12 @@ namespace FMF.Ui
                 _placed?.Tick();
                 _settings?.Tick();
                 _outfits?.Tick();
+                _links?.Tick();
             }
             catch (Exception e) { Plugin.Fail("screen tick", e); }
         }
 
         /// <summary>Diagnostics.</summary>
-        public static string Describe() => Status + (IsOpen ? ", tab " + TabNames[_tab] + (_wardrobe != null ? ", " + _wardrobe.Status : "") + (_restraints != null ? ", " + _restraints.Status : "") + (_placed != null ? ", " + _placed.Status : "") + (_settings != null ? ", " + _settings.Status : "") + (_outfits != null ? ", " + _outfits.Status : "") : "");
+        public static string Describe() => Status + (IsOpen ? ", tab " + TabNames[_tab] + (_wardrobe != null ? ", " + _wardrobe.Status : "") + (_restraints != null ? ", " + _restraints.Status : "") + (_placed != null ? ", " + _placed.Status : "") + (_settings != null ? ", " + _settings.Status : "") + (_outfits != null ? ", " + _outfits.Status : "") + (_links != null ? ", " + _links.Status : "") : "");
     }
 }

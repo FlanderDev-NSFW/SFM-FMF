@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RestraintHub
 {
@@ -15,6 +16,11 @@ namespace RestraintHub
         internal static Func<bool> ArousalBlockedFn;
         internal static Func<float, string> ArouseFn;
         internal static Func<Garment, bool> GarmentShownFn;
+        internal static Func<IReadOnlyList<LinkInfo>> LinksFn;
+        internal static Func<string, string, LinkKind, float, string, string> LinkFn;
+        internal static Func<string, string, string, bool> UnlinkFn;
+        internal static Func<string, string, int> UnlinkAllFn;
+        internal static Func<string, string, float, bool> SetLinkLengthFn;
         /// <summary>FMF has added its costume records: garments registered now would get none.</summary>
         internal static bool GarmentsClosed;
 

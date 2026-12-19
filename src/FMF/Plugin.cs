@@ -43,6 +43,10 @@ namespace FMF
             Wardrobe.Apply(harmony);
             Ui.ScreenMessages.Apply(harmony);
             Ui.FieldEscape.Apply(harmony);
+            Links.TravelGuard.Apply(harmony);
+            Links.LinkSystem.Connect();
+            Links.Anchors.Register();
+            Links.NippleRings.Register();
             ClassInjector.RegisterTypeInIl2Cpp<Spike.FollowChest>();
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
@@ -114,9 +118,16 @@ namespace FMF
                 Plugin.ShowNotice();
                 Ui.FmfScreen.Tick();
                 Ui.PlacingMode.Tick();
+                Ui.LinkMode.Tick();
                 Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed
             }
             catch (Exception e) { Plugin.Fail("menu entry", e); }
+        }
+
+        private void LateUpdate()
+        {
+            try { Links.LinkSystem.LateTick(); }
+            catch (Exception e) { Plugin.Fail("links", e); }
         }
     }
 }

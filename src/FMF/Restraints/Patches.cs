@@ -44,6 +44,7 @@ namespace RestraintHub
             {
                 var c = HubController.Instance;
                 if (c == null || __result == null) return;
+                FMF.Ui.LinkMode.Hold(__result);
                 c.InteractHeld = __result.Interact;
                 Blocks blocks = Blocks.None;
                 Wearable first = null;
@@ -144,6 +145,7 @@ namespace RestraintHub
                 SaveRapper.Save(Missions.SaveKey, Missions.Locks.Serialize());
                 SaveRapper.Save(Locking.SaveKey, Locking.Locks.Serialize());
                 SaveRapper.Save(Placements.SaveKey, Placements.Serialize());
+                FMF.Links.LinkSystem.OnSave();
                 Plugin.Logger.LogInfo("[SFM-ACCEPT] save: " + Missions.Locks.Count + " mission locks, " + Locking.Locks.Count + " key locks, " + Placements.Store.All.Count + " placed objects, path=" + SaveRapper.currentDataPath);
                 var slot = new SaveSlot(SaveRapper.currentDataPath);
                 foreach (var item in HubController.Items())
@@ -166,6 +168,7 @@ namespace RestraintHub
                 Missions.OnLoad(SaveRapper.Load(Missions.SaveKey, ""));
                 Locking.OnLoad(SaveRapper.Load(Locking.SaveKey, ""));
                 Placements.OnLoad(SaveRapper.Load(Placements.SaveKey, ""));
+                FMF.Links.LinkSystem.OnLoad();
                 Plugin.Logger.LogInfo("[SFM-ACCEPT] load: path=" + SaveRapper.currentDataPath);
                 var slot = new SaveSlot(SaveRapper.currentDataPath);
                 foreach (var item in HubController.Items())

@@ -430,6 +430,7 @@ namespace RestraintHub
             Locking.OnNewGame();
             Placements.OnNewGame();
             Arousal.OnNewGame();
+            FMF.Links.LinkSystem.OnNewGame();
             foreach (var item in Items())
             {
                 if (item.OnNewGame == null) continue;

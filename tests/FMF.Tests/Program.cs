@@ -39,6 +39,8 @@ namespace FMF.Tests
             ClMigrationTests();
             SavedCostumeTablesTests();
             GltfTests();
+            var (lp, lf) = LinkChainSuite.Run();
+            _passed += lp; _failed += lf;
             Console.WriteLine(_passed + " passed, " + _failed + " failed");
             return _failed == 0 ? 0 : 1;
         }

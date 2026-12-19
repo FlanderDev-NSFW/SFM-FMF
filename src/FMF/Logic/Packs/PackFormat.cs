@@ -50,10 +50,59 @@ namespace FMF.Logic.Packs
     /// </summary>
     public static class PackFormat
     {
+        /// <summary>An item's <c>connectors</c>: a list of <c>{ "id", "name", "bone", "offset": [x, y, z], "pull", "capacity" }</c>.</summary>
+        private static List<ConnectorDef> ReadConnectors(JsonElement list, Action<string, string> err, Action<string, string> warn)
+        {
+            var result = new List<ConnectorDef>();
+            if (list.ValueKind != JsonValueKind.Array) { err("connectors", "must be a list"); return result; }
+            int i = 0;
+            foreach (var c in list.EnumerateArray())
+            {
+                string f = "connectors[" + i++ + "]";
+                if (c.ValueKind != JsonValueKind.Object) { err(f, "must be an object"); continue; }
+                foreach (var p in c.EnumerateObject())
+                    if (p.Name != "id" && p.Name != "name" && p.Name != "bone" && p.Name != "offset" && p.Name != "pull" && p.Name != "capacity")
+                        warn(f + "." + p.Name, "a field FMF does not know: ignored (a typo?)");
+                var d = new ConnectorDef();
+                d.Id = c.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String ? id.GetString() ?? "" : "";
+                if (d.Id.Length == 0 || d.Id.IndexOfAny(new[] { '#', '|', '@', ':' }) >= 0) { err(f + ".id", "missing, or contains # | @ :"); continue; }
+                if (result.Exists(o => o.Id == d.Id)) { err(f + ".id", "'" + d.Id + "' is used twice"); continue; }
+                d.Name = c.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String ? name.GetString() ?? "" : "";
+                d.Bone = c.TryGetProperty("bone", out var bone) && bone.ValueKind == JsonValueKind.String ? bone.GetString() ?? "" : "";
+                if (!HerSkeleton.Set.Contains(d.Bone) && !HerSkeleton.Points.Contains(d.Bone)) { err(f + ".bone", "'" + d.Bone + "' is not one of her bones (e.g. Neck, Chest, Hips, Hand_L, Foot_R, Nipple_L)"); continue; }
+                if (c.TryGetProperty("offset", out var off))
+                {
+                    if (off.ValueKind != JsonValueKind.Array || off.GetArrayLength() != 3) { err(f + ".offset", "must be [x, y, z] (the bone's local units)"); continue; }
+                    var v = new float[3];
+                    int k = 0;
+                    bool ok = true;
+                    foreach (var n in off.EnumerateArray()) { if (n.ValueKind == JsonValueKind.Number) v[k] = (float)n.GetDouble(); else ok = false; k++; }
+                    if (!ok) { err(f + ".offset", "must be three numbers"); continue; }
+                    d.X = v[0]; d.Y = v[1]; d.Z = v[2];
+                }
+                if (c.TryGetProperty("pull", out var pull))
+                {
+                    string s = pull.ValueKind == JsonValueKind.String ? pull.GetString() ?? "" : "";
+                    if (s == "body") d.Pull = Links.PullEffect.Body;
+                    else if (s == "breast-left") d.Pull = Links.PullEffect.BreastLeft;
+                    else if (s == "breast-right") d.Pull = Links.PullEffect.BreastRight;
+                    else if (s == "none") d.Pull = Links.PullEffect.None;
+                    else { err(f + ".pull", "one of body, breast-left, breast-right, none"); continue; }
+                }
+                if (c.TryGetProperty("capacity", out var cap))
+                {
+                    if (cap.ValueKind != JsonValueKind.Number || !cap.TryGetInt32(out int n) || n < 1 || n > 8) { err(f + ".capacity", "a whole number 1 - 8"); continue; }
+                    d.Capacity = n;
+                }
+                result.Add(d);
+            }
+            return result;
+        }
+
         public const int Version = 1;
 
         private static readonly HashSet<string> PackFields = new HashSet<string> { "format", "id", "name", "author", "version", "license", "description", "items", "requires" };
-        private static readonly HashSet<string> ItemFields = new HashSet<string> { "id", "kind", "name", "description", "slot", "series", "covers", "bonuses", "price", "rank", "model", "material", "icon" };
+        private static readonly HashSet<string> ItemFields = new HashSet<string> { "id", "kind", "name", "description", "slot", "series", "covers", "bonuses", "price", "rank", "model", "material", "icon", "connectors" };
         private static readonly HashSet<string> MaterialFields = new HashSet<string> { "shader", "textures", "colors", "floats", "vectors", "keywords", "doubleSided", "transparent", "renderQueue" };
 
         /// <summary>The game series an item's record goes into when the item does not say.</summary>
@@ -176,6 +225,8 @@ namespace FMF.Logic.Packs
                     item.DokidokiBonus = Int(bonuses, "dokidoki", 0, file, "bonuses.dokidoki", Err);
                 }
             }
+            if (e.TryGetProperty("connectors", out var connectors)) item.Def.Connectors = ReadConnectors(connectors, Err, Warn);
+
             item.Def.Price = Int(e, "price", 0, file, "price", Err);
             item.Def.Rank = Int(e, "rank", 0, file, "rank", Err);
             if (item.Def.Price < 0) Err("price", "must not be negative");

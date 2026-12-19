@@ -1067,3 +1067,58 @@ Negative control, Hogtie unchanged: P -> "lock: Hogtie NotLockable", the list "H
 in - its TAB-menu entry and U - and redirects no game button. The remaining Harmony patches are data and rules (costume records,
 saves, the hub's input and handcuff rules, messages, Escape in FMF's own text fields), none on a game menu.
 
+## Connectors and links (2026-12-19, L3; plan `docs/plans/FMF-Connectors.md` in the kit, the user's decisions there)
+
+**What.** Chains, ropes and leashes (0.3 - 5 m, 10 cm steps, at most 8) between **connectors**: points on her (worn restraints, the
+game's collars and nipple piercings, pack items, FMF's **Nipple rings**) and in the world (FMF's **Floor ring**, **Wall eye**, **Post**;
+the map's poles and railings). A link to the world holds her; one between two points on her is for looks (it never pulls her
+limbs; a breast end is drawn towards the other). Never locked: the Links tab unhooks, and the escape key (V held) unhooks all.
+
+**Code** (`src/FMF`):
+- Pure logic, tested (`Logic/Links`): `LinkModel` (keys, `LinkRules`: capacity, 8 at most, lengths, `ForDistance` = distance + slack
+  rounded up to 10 cm), `TetherChain` (verlet rope with collision, friction, `SkipNearA/B` for body-to-body ends), `BodyCollider`,
+  `CaughtChain`, `BreastPull`.
+- `Links/LiveConnectors` gathers the points every 0.2 s (keys `worn:`, `cloth:`, `placed:`, `map:`); `HerBone` finds her bones and the
+  nipple points (`HerBreasts`). `GameConnectors` = the game's collars (measured, knowledge `shop-and-items.md`) and nipple piercings.
+- `Links/LinkSystem`: hooking (refused through a wall: `Between`, a ray ignoring her, loose things and the player blockers), saving
+  (`FMF.Links` in the save; on load the links wait up to 15 s for their ends), unhooking when an end is gone (1 s), when the stage
+  changes or she is moved over 1.5 m at once ("moved"). **Holding:** in `LateUpdate` a world link stops her root (`CharacterController.Move`
+  back) at its length; a foot or hand end uses her root plus the end's smoothed offset, the reach less its swing (an ankle cuff on
+  1.5 m got 31 cm further otherwise). **Simulation and drawing** in the main camera's `onPreCull` (after BreastPhysics' LateUpdate).
+- `LinkDraw` (chain links drawn instanced from one stadium mesh; rope and leash a tube), `Toon` (the game's toon material, knowledge
+  `toys-and-dropped-items.md`), `Anchors` (the three placeables), `NippleRings` (a garment with two rings on the nipple points),
+  `MapAnchors` (a collider is a pole / railing when it is a thin capsule, a bar-shaped box, or the top edge of a thin panel, drawn,
+  and placed like one - `PoleRules`, tested: an upright on the ground, a bar or railing top 0.5 - 2.2 m up; census of every map in
+  the kit's `docs/knowledge/api-notes/level-geometry.md`),
+  `TravelGuard` (doors and fast travel refused while she is held), `BreastLink` (BreastPhysics' pull, optional).
+- UI: `Ui/LinksTab` (tab 4: links, points on her and around her, the selected link's kind and length, Hook from here, Unhook all),
+  `Ui/LinkMode` (the aiming mode: a free camera, points marked and dimmed when hidden, a preview line).
+- API (RestraintHub 2.7, `src/RestraintHub/Links.cs`): `Connector` on `Wearable`, `Garment`, `Placeable`; `Hub.Links`, `Hub.Link`,
+  `Hub.Unlink`, `Hub.LinkChanged`. Packs: `connectors` (`PackFormat.md`). Missions: `RtHub_Connectors`, `RtHub_Links`, `RtHub_Link`,
+  `RtHub_Unlink`, `RtHub_SetLength`, `RtHub_IsLinked`, events `RtHub_Linked` / `RtHub_Unlinked` (`Missions.md`; API 2).
+- Diagnostics (`--allow-invoke`): `FMF.Links.LinkDebug` (Hook, Unhook, Place, PutOn / TakeOff a wearable, LogConnectors, Parts,
+  Joints, Body, MapScan, MapCensus, Aim, OpenFastTravel), `LinkSystem::Status` / `Timing`, `TravelGuard::Patched` / `Refused`. Log `[links-debug]`.
+
+**Evidence** (dev copy, slot 0):
+- Hold: 1.5 m chain to the post - she stopped 1.53 m away; control without it 3.4 m. Map pole (StationFront `Electric_Post_Big_01`)
+  2 m - held at 1.95 m; unhooked she walked through a door. Spreader bar ankle 1.5 m to the post's low ring: stretch 2.3 cm (31 cm
+  before the swing fix). Breast pull: 1 m from a nipple ring, the breast drawn 6.9 cm, her body held at 1.08 m.
+- Door: "links: door refused", she stayed in Apart; control: she went to Residence. Fast travel (panel opened with
+  `LinkDebug.OpenFastTravel`, Central Park, Move): refused, the panel closes and the message shows, she stayed (Refused 1); control
+  unhooked: she arrived in Central Park. A teleport over 1.5 m and a stage change unhook world links ("moved").
+- Save / load: 2 links saved, both hooked again after the load ("by load"). A hook through the apartment's door: refused
+  ("something is in the way (door04_door2)").
+- Tab and aiming mode: lengths (← →, Shift 50 cm), kinds (K), Delete, Unhook all, Hook from here; the aim flow hooked a 1.2 m chain
+  and returned to the tab with it selected; Backspace / Escape (held) leave.
+- Connectors listed while worn: the five restraint mods' (ShockCollar padlock, SpreaderBar ankles, Yoke wrists, Harness front / sides
+  / back, Binders wrists and ankles), the Nipple rings, the game's choker, a pack item's. Missions (FmfTest, installed for the run and
+  removed): every function and both events, refusals (capacity, unknown kind), the length clamped to 5 m.
+- Map census (`MapCensus` on all 8 maps): by shape alone kerb stones, path borders, ceiling lights and invisible colliders counted;
+  with the placement rules only posts, lamp posts, street lights, a sign's pole, gazebo pillars and pipes (Residence 31, Park 32,
+  StationFront 34, Mansion 1, the indoor maps 0).
+- Cost: 0.35 ms a frame per link; 8 links 2.8 - 3.1 ms, 60 fps held; a 9th refused.
+
+**Known limits:** a link hooked again after a load is not checked for walls (its ends were valid when it was saved); the game's menu
+never opened the fast travel panel from the bridge (so the guard was tested on the panel opened from code - the same Move button);
+links between two points on her are drawn but don't collide with each other; map anchors are found by aiming only (not listed in
+the tab or `RtHub_Connectors`); railings with a mesh collider are not found; the indoor maps have no poles.

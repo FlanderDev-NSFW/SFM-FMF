@@ -62,6 +62,10 @@ namespace RestraintHub
         /// wearing it), with that object: build what is drawn under it, and it shows and hides with the item. Must not throw.</summary>
         public Action<Transform> Build;
 
+        /// <summary>(2.7) Optional. Points links can be hooked to while she wears it (<see cref="Connector"/>; <c>Bone</c> null = the
+        /// <see cref="BodyObject"/>). Keys: <see cref="Hub.ClothKey"/> with <see cref="Id"/>.</summary>
+        public IReadOnlyList<Connector> Connectors;
+
         /// <summary>The item's object under her avatar (<c>CosplayParent/&lt;series&gt;/FMF &lt;id&gt;</c>), from the first time it was
         /// shown; null before. A new avatar (a new stage) gets a new one.</summary>
         public Transform BodyObject { get; internal set; }

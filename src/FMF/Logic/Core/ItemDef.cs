@@ -46,7 +46,19 @@ namespace FMF.Logic.Core
         /// <summary>Rank needed to buy it, or 0.</summary>
         public int Rank;
         public IReadOnlyList<SettingDef> Settings = Array.Empty<SettingDef>();
+        /// <summary>Points links can be hooked to while it is worn (packs' <c>connectors</c>, FMF's data for game items).</summary>
+        public IReadOnlyList<ConnectorDef> Connectors = Array.Empty<ConnectorDef>();
 
         public override string ToString() => Id + " (" + Kind + ", " + Slot + ")";
+    }
+
+    /// <summary>A connector of a clothing item (docs/PackFormat.md "connectors"): on one of her bones (<see cref="Packs.HerSkeleton"/>),
+    /// at an offset in that bone's local coordinates.</summary>
+    public sealed class ConnectorDef
+    {
+        public string Id = "", Name = "", Bone = "";
+        public float X, Y, Z;
+        public Links.PullEffect Pull = Links.PullEffect.Body;
+        public int Capacity = 1;
     }
 }

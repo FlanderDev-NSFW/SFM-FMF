@@ -29,6 +29,10 @@ namespace RestraintHub
         /// change. A mission's change is not stored in the player's config.</summary>
         public IReadOnlyList<RestraintSetting> Settings;
 
+        /// <summary>(2.7) Optional. Points links can be hooked to (<see cref="Connector"/>): on her while a wearable is worn, in the
+        /// world on each placed object of a placeable.</summary>
+        public IReadOnlyList<Connector> Connectors;
+
         /// <summary>Optional. Called right after the game wrote a save slot: write your state with <see cref="SaveSlot.Save(string, bool)"/>
         /// etc. under keys in your mod's namespace (<c>"MyMod.Locked"</c>; never rename them once released). The system file is skipped.</summary>
         public Action<SaveSlot> OnSave;

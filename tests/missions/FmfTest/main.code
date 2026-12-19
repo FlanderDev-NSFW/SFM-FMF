@@ -3,8 +3,11 @@
 # Item ids are written with "~" for "/" (game~Cow~1 = game/Cow/1). Results and FMF_On* events go to the BepInEx log as lines
 # starting with [FmfTest].
 # Commands: info | clothing [SLOT] | equipped | isequipped ID | owned ID | name ID | slot ID | can ID | equip ID | unequip ID | lasterror
+# Links (RtHub 2.7): connectors [body|world] lists the points (numbered, the numbers are used by the rest) | links | link N M [LENGTH|-] [KIND]
+#   | unlink N [M] | islinked N [M] | setlength N M LENGTH   (lengths in cm, since a file name can't hold a dot nicely)
 
 fm_seen = CreateList()
+fm_conn = CreateList()
 fm_main = CreateThread("fm_main")
 
 fm_main:
@@ -14,6 +17,8 @@ fm_main:
 	fm_poll = CreateListener("fm_poll")
 	fm_ev1 = CreateEventListener("fm_on_event", "FMF_OnEquip")
 	fm_ev2 = CreateEventListener("fm_on_event", "FMF_OnUnequip")
+	fm_ev3 = CreateEventListener("fm_on_link", "RtHub_Linked")
+	fm_ev4 = CreateEventListener("fm_on_link", "RtHub_Unlinked")
 
 fm_poll:
 	files = GetFiles("cmd")
@@ -33,6 +38,12 @@ fm_poll:
 
 fm_on_event:
 	Log(Format("[FmfTest] event {0} id={1} name={2} by={3}", _eventname, _eventdata.id, _eventdata.name, _eventdata.by))
+
+fm_on_link:
+	Log(Format("[FmfTest] event {0} a={1} b={2} by={3}", _eventname, _eventdata.a, _eventdata.b, _eventdata.by))
+
+fm_key:
+	_result = fm_conn[ToNumber(n)]
 
 fm_run:
 	w = fm_split(text=line)
@@ -67,7 +78,49 @@ fm_run:
 		r = FMF_Unequip(id)
 	elseif op == "lasterror"
 		r = FMF_LastError()
-	Log(Format("[FmfTest] {0} -> {1} (error: '{2}')", line, r, FMF_LastError()))
+	elseif op == "connectors"
+		list = RtHub_Connectors()
+		if w.Count() > 2
+			list = RtHub_Connectors(w[2])
+		fm_conn = CreateList()
+		r = Format("{0} points:", list.Count())
+		j = 0
+		while j < list.Count()
+			fm_conn.Insert(list[j].key)
+			r = r + Format(" [{0}] {1} '{2}' free {3}", j, list[j].key, list[j].name, list[j].free)
+			j += 1
+	elseif op == "links"
+		list = RtHub_Links()
+		r = Format("{0} links:", list.Count())
+		j = 0
+		while j < list.Count()
+			r = r + Format(" {0} ~ {1} {2} {3} m;", list[j].a, list[j].b, list[j].kind, list[j].length)
+			j += 1
+	elseif op == "link"
+		a = fm_key(n=w[2])
+		b = fm_key(n=w[3])
+		if w.Count() > 5
+			if w[4] == "-"
+				r = RtHub_Link(a, b, kind=w[5])
+			else
+				r = RtHub_Link(a, b, ToNumber(w[4]) / 100, w[5])
+		elseif w.Count() > 4
+			r = RtHub_Link(a, b, ToNumber(w[4]) / 100)
+		else
+			r = RtHub_Link(a, b)
+	elseif op == "unlink"
+		if w.Count() > 3
+			r = RtHub_Unlink(fm_key(n=w[2]), fm_key(n=w[3]))
+		else
+			r = RtHub_Unlink(fm_key(n=w[2]))
+	elseif op == "islinked"
+		if w.Count() > 3
+			r = RtHub_IsLinked(fm_key(n=w[2]), fm_key(n=w[3]))
+		else
+			r = RtHub_IsLinked(fm_key(n=w[2]))
+	elseif op == "setlength"
+		r = RtHub_SetLength(fm_key(n=w[2]), fm_key(n=w[3]), ToNumber(w[4]) / 100)
+	Log(Format("[FmfTest] {0} -> {1} (error: '{2}', rthub: '{3}')", line, r, FMF_LastError(), RtHub_LastError()))
 
 fm_split:
 	_result = CreateList()

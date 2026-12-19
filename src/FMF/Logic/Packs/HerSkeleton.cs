@@ -27,5 +27,9 @@ namespace FMF.Logic.Packs
         };
 
         public static readonly HashSet<string> Set = new HashSet<string>(Bones, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Points that are not bones of the baked skeleton, for connectors: her nipples (the game's piercing points;
+        /// local +z out of the nipple).</summary>
+        public static readonly HashSet<string> Points = new HashSet<string>(new[] { "Nipple_L", "Nipple_R" }, StringComparer.OrdinalIgnoreCase);
     }
 }

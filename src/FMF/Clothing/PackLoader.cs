@@ -80,6 +80,7 @@ namespace FMF.Clothing
                             DokidokiBonus = it.DokidokiBonus,
                             Price = it.Def.Price,
                             Rank = it.Def.Rank,
+                            Connectors = it.Def.Connectors,
                             Build = bodyObject => GlbDrawing.Build(bodyObject, _current.TryGetValue(id, out var now) ? now : it),
                         });
                         Loaded.Add(it);

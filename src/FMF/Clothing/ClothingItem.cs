@@ -30,6 +30,8 @@ namespace FMF.Clothing
         public float HeelSize;
         /// <summary>Shoes: the game's RCosplayParts.HeelToeShapeScale (her foot's heel blend shape / 100); 1 = the game's heels.</summary>
         public float HeelShape = 1f;
+        /// <summary>Points links can be hooked to while it is worn (a pack's <c>connectors</c>).</summary>
+        public System.Collections.Generic.IReadOnlyList<Logic.Core.ConnectorDef> Connectors = Array.Empty<Logic.Core.ConnectorDef>();
         /// <summary>Builds what is drawn, under the item's body object (which the game switches on while worn); returns its root.</summary>
         public Func<Transform, GameObject> Build;
 

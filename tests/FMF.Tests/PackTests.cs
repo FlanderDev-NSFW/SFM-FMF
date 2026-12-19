@@ -25,7 +25,8 @@ namespace FMF.Tests
                 "{ \"format\": 1, \"id\": \"fmf.test\", \"name\": \"FMF test pack\", \"author\": \"FMF\", \"version\": \"1.0.0\", \"license\": \"MIT\",\n" +
                 "  \"items\": [ { \"id\": \"ring\", \"name\": { \"en\": \"Test Ring\", \"ja\": \"テストリング\" }, \"slot\": \"Neck\", \"model\": \"models/ring.glb\",\n" +
                 "    \"price\": 120, \"rank\": 2, \"bonuses\": { \"strange\": 1 },\n" +
-                "    \"material\": { \"textures\": { \"_MainTex\": \"textures/ring.png\" }, \"colors\": { \"_Color\": [1, 0.35, 0.2, 1] } } } ] }\n");
+                "    \"material\": { \"textures\": { \"_MainTex\": \"textures/ring.png\" }, \"colors\": { \"_Color\": [1, 0.35, 0.2, 1] } },\n" +
+                "    \"connectors\": [ { \"id\": \"front\", \"name\": \"Ring\", \"bone\": \"Neck\", \"offset\": [0, 0.02, 0.06], \"capacity\": 2 } ] } ] }\n");
             File.WriteAllText(Path.Combine(dir, "items", "broken.json"), "{ \"id\": \"broken\", \"name\": \"Broken\", \"slot\": \"Neck\", \"model\": \"models/missing.glb\" }\n");
             File.WriteAllText(Path.Combine(dir, "items", "typo.json"), "{ \"id\": \"typo\", \"name\": \"Typo\", \"slot\": \"Nekc\", \"colour\": \"red\", \"model\": \"models/ring.glb\" }\n");
             if (extraItemJson != null) File.WriteAllText(Path.Combine(dir, "items", "extra.json"), extraItemJson);
@@ -132,6 +133,8 @@ namespace FMF.Tests
                     "fields: English name, slot, default series for Neck, price, rank, bonus, set = pack name");
                 Check(ring.Material != null && ring.Material.Shader == "Standard" && ring.Material.Textures["_MainTex"].EndsWith(Path.Combine("textures", "ring.png")) && ring.Material.Colors["_Color"][1] > 0.3f,
                     "material inline: Standard by default, texture path in the pack, colour");
+                Check(ring.Def.Connectors.Count == 1 && ring.Def.Connectors[0].Id == "front" && ring.Def.Connectors[0].Bone == "Neck" && Math.Abs(ring.Def.Connectors[0].Z - 0.06f) < 1e-6f
+                      && ring.Def.Connectors[0].Capacity == 2 && ring.Def.Connectors[0].Pull == FMF.Logic.Links.PullEffect.Body, "connectors: id, bone, offset, capacity; pull defaults to body");
                 string report = PackFormat.Report(pack);
                 Check(pack.Problems.Exists(p => p.Severity == Severity.Error && p.File == Path.Combine("items", "broken.json") && p.Field == "model" && p.Message.Contains("not found")),
                     "a missing model: error naming the file and field");
@@ -156,6 +159,16 @@ namespace FMF.Tests
                 File.WriteAllText(Path.Combine(root, "extra", "items", "extra.json"), "{ \"id\": \"guess\", \"name\": \"G\", \"model\": \"models/ring.glb\" }");
                 var guessed = ReadPack(Path.Combine(root, "extra")).Items.FirstOrDefault(i => i.Def.Id == "fmf.test/guess");
                 Check(guessed != null && guessed.SlotGuessed && guessed.Def.Slot == Slot.Neck && guessed.Series == "GeneralUpperBody", "no slot given: guessed from the model (Neck), with a warning");
+
+                File.WriteAllText(Path.Combine(root, "extra", "items", "extra.json"), "{ \"id\": \"c\", \"name\": \"C\", \"slot\": \"Neck\", \"model\": \"models/ring.glb\", \"connectors\": [ " +
+                    "{ \"id\": \"a\", \"bone\": \"Nekk\" }, { \"id\": \"b\", \"bone\": \"Neck\", \"offset\": [1, 2] }, { \"id\": \"c\", \"bone\": \"Neck\", \"pull\": \"tug\" }, " +
+                    "{ \"id\": \"d#x\", \"bone\": \"Neck\" }, { \"id\": \"e\", \"bone\": \"Hand_L\", \"pull\": \"none\", \"colour\": 1 } ] }");
+                var con = ReadPack(Path.Combine(root, "extra"));
+                bool HasC(string field, string text) => con.Problems.Exists(p => p.Field == field && p.Message.Contains(text));
+                var cItem = con.Items.FirstOrDefault(i => i.Def.Id == "fmf.test/c");
+                Check(HasC("connectors[0].bone", "not one of her bones") && HasC("connectors[1].offset", "[x, y, z]") && HasC("connectors[2].pull", "one of body")
+                      && HasC("connectors[3].id", "contains #") && HasC("connectors[4].colour", "a typo?"), "connectors: bad bone, offset, pull, id, unknown field named");
+                Check(cItem == null, "connectors: an error leaves the item out (as every pack error)");
 
                 Directory.CreateDirectory(Path.Combine(root, "empty"));
                 Check(ReadPack(Path.Combine(root, "empty")).Problems.Single().Message == "no pack.json in the pack folder", "a folder without pack.json");

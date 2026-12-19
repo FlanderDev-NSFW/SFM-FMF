@@ -20,7 +20,7 @@ namespace RestraintHub
     {
         internal const string CmGuid = "SFM_custom_mission_v2";
         /// <summary>The script API's version (<c>RtHub_ApiVersion()</c>); raised when functions are added or change.</summary>
-        internal const int ApiVersion = 1;
+        internal const int ApiVersion = 2; // 2: the link functions (RestraintHub 2.7)
         /// <summary>The Custom Missions v2 version the functions were made and tested with.</summary>
         internal const string TestedVersion = "2.4";
         internal const string SaveKey = "RestraintHub.MissionLocks";
@@ -140,6 +140,83 @@ namespace RestraintHub
             });
             Reg("RtHub_Set", (a, t) => Answer(t, "RtHub_Set", Set(a, t)));
             Reg("RtHub_LastError", (a, t) => Cm.Of(_lastError.TryGetValue(Program(t) ?? "", out var e) ? e : ""));
+            // (2.7) links: chains, ropes and leashes between connection points (keys as in the Links tab and RtHub_Linked)
+            Reg("RtHub_Connectors", (a, t) =>
+            {
+                string where = Cm.Text(Cm.Arg(a, "where", 0)) ?? "";
+                var list = new List<object>();
+                if (InGame())
+                    foreach (var c in FMF.Links.LiveConnectors.All)
+                    {
+                        if (where == "body" && !c.Info.OnBody || where == "world" && c.Info.OnBody) continue;
+                        list.Add(Cm.Named(new[]
+                        {
+                            new KeyValuePair<string, object>("key", Cm.Of(c.Info.Key)),
+                            new KeyValuePair<string, object>("name", Cm.Of(c.Info.Name)),
+                            new KeyValuePair<string, object>("body", Cm.Of(c.Info.OnBody)),
+                            new KeyValuePair<string, object>("free", Cm.Of((double)(c.Info.Capacity - FMF.Links.LinkSystem.Links.Count(l => l.Has(c.Info.Key))))),
+                        }));
+                    }
+                return Cm.List(list);
+            });
+            Reg("RtHub_Links", (a, t) =>
+            {
+                var list = new List<object>();
+                foreach (var l in FMF.Links.LinkSystem.Links)
+                    list.Add(Cm.Named(new[]
+                    {
+                        new KeyValuePair<string, object>("a", Cm.Of(l.A)),
+                        new KeyValuePair<string, object>("b", Cm.Of(l.B)),
+                        new KeyValuePair<string, object>("kind", Cm.Of(l.Kind.ToString().ToLowerInvariant())),
+                        new KeyValuePair<string, object>("length", Cm.Of(Math.Round(l.Length, 2))),
+                    }));
+                return Cm.List(list);
+            });
+            Reg("RtHub_IsLinked", (a, t) =>
+            {
+                string ka = Cm.Text(Cm.Arg(a, "a", 0)), kb = Cm.Text(Cm.Arg(a, "b", 1));
+                return Cm.Of(FMF.Links.LinkSystem.Links.Any(l => l.Has(ka ?? "") && (kb == null || l.Has(kb))));
+            });
+            Reg("RtHub_Link", (a, t) => Answer(t, "RtHub_Link", Link(a, t)));
+            Reg("RtHub_Unlink", (a, t) =>
+            {
+                string ka = Cm.Text(Cm.Arg(a, "a", 0)), kb = Cm.Text(Cm.Arg(a, "b", 1));
+                string by = Program(t);
+                bool done = kb == null ? FMF.Links.LinkSystem.UnhookAt(ka ?? "", by) > 0 : FMF.Links.LinkSystem.Unhook(ka ?? "", kb, by);
+                return Answer(t, "RtHub_Unlink", done ? null : "no link at " + ka + (kb == null ? "" : " - " + kb));
+            });
+            Reg("RtHub_SetLength", (a, t) =>
+            {
+                string ka = Cm.Text(Cm.Arg(a, "a", 0)), kb = Cm.Text(Cm.Arg(a, "b", 1));
+                object v = Cm.Arg(a, "length", 2);
+                if (v == null || Cm.IsNull(v)) return Answer(t, "RtHub_SetLength", "no length given");
+                bool done = FMF.Links.LinkSystem.SetLength(ka ?? "", kb ?? "", (float)Cm.Number(v));
+                return Answer(t, "RtHub_SetLength", done ? null : "no link between " + ka + " and " + kb);
+            });
+        }
+
+        /// <summary>RtHub_Link(a, b[, length][, kind]): the length defaults to the ends' distance plus 20 cm (as the aiming mode),
+        /// the kind to chain.</summary>
+        private static string Link(object args, object thread)
+        {
+            if (!InGame()) return "not in a stage";
+            string ka = Cm.Text(Cm.Arg(args, "a", 0)), kb = Cm.Text(Cm.Arg(args, "b", 1));
+            if (string.IsNullOrEmpty(ka) || string.IsNullOrEmpty(kb)) return "two connector keys needed (RtHub_Connectors lists them)";
+            object vLength = Cm.Arg(args, "length", 2), vKind = Cm.Arg(args, "kind", 3);
+            var kind = FMF.Logic.Links.LinkKind.Chain;
+            string k = vKind == null || Cm.IsNull(vKind) ? null : Cm.Text(vKind);
+            if (k != null && !Enum.TryParse(k, true, out kind)) return "unknown kind '" + k + "' (chain, rope, leash)";
+            float length;
+            if (vLength == null || Cm.IsNull(vLength))
+            {
+                FMF.Links.LiveConnectors.Refresh(true);
+                var ca = FMF.Links.LiveConnectors.Find(ka);
+                var cb = FMF.Links.LiveConnectors.Find(kb);
+                if (ca == null || cb == null) return "no connector '" + (ca == null ? ka : kb) + "' here";
+                length = FMF.Logic.Links.LinkRules.ForDistance(Vector3.Distance(ca.Position, cb.Position), 0.2f);
+            }
+            else length = (float)Cm.Number(vLength);
+            return FMF.Links.LinkSystem.Hook(ka, kb, kind, length, Program(thread));
         }
 
         private static void Reg(string name, Func<object, object, object> fn)
@@ -325,6 +402,8 @@ namespace RestraintHub
                 n++;
             }
             Locks.Clear();
+            int links = FMF.Links.LinkSystem.UnhookAll("escapeKey");
+            if (links > 0) Hub.Message(links == 1 ? "A link unhooked." : links + " links unhooked.");
             Hub.Message(n == 0 && stuck.Count == 0 ? "No restraints to take off."
                         : stuck.Count == 0 ? "All restraints taken off." : "Taken off what could be (not: " + string.Join(", ", stuck) + ").");
             Plugin.Logger.LogInfo("[SFM-ACCEPT] escape: took off " + n + (stuck.Count == 0 ? "" : ", left " + string.Join(", ", stuck)));
@@ -425,6 +504,24 @@ namespace RestraintHub
                 string o = Locks.Get(r.Id)?.Owner;
                 if (o == null) _owners.Remove(r.Id); else _owners[r.Id] = o;
             }
+        }
+
+        /// <summary>(2.7) A link was hooked or unhooked: <c>RtHub_Linked</c> / <c>RtHub_Unlinked</c> with its two ends (connector keys)
+        /// and who did it.</summary>
+        internal static void LinkEvent(string name, string a, string b, string by)
+        {
+            Plugin.Logger.LogInfo("[SFM-ACCEPT] event: " + name + " " + a + " ~ " + b + " by " + by);
+            if (Cm == null) return;
+            try
+            {
+                Cm.SetEvent(name, Cm.Named(new[]
+                {
+                    new KeyValuePair<string, object>("a", Cm.Of(a)),
+                    new KeyValuePair<string, object>("b", Cm.Of(b)),
+                    new KeyValuePair<string, object>("by", Cm.Of(by)),
+                }));
+            }
+            catch (Exception e) { HubController.Fail("event " + name, e); }
         }
 
         private static void Event(string name, string id, string by, string owner)

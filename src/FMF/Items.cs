@@ -81,6 +81,7 @@ namespace FMF
                     Slot = item.Slot != Slot.None ? item.Slot : outfit != null ? GlbDrawing.SlotOf(outfit) : Slot.Accessories,
                     Covers = item.Covers,
                     StrangeBonus = item.StrangeBonus,
+                    Connectors = item.Connectors,
                 });
             }
             return list;
