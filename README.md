@@ -1,4 +1,4 @@
-# FMF 0.1.0
+# FMF 1.0.0
 
 **Flanders Manaka Framework** for **Secret Flasher Manaka**: one screen for her clothes, restraints, placed objects, links,
 outfits and every mod's settings - with a live preview of her. It replaces **RestraintHub's panel and phone app** (the restraint mods keep

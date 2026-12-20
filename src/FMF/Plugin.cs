@@ -21,7 +21,7 @@ namespace FMF
     {
         public const string PluginGuid = "FlanderDev.SFM.FMF";
         public const string PluginName = "FMF";
-        public const string PluginVersion = "0.1.0";
+        public const string PluginVersion = "1.0.0";
 
         internal static ManualLogSource Logger;
 
