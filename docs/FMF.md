@@ -1271,3 +1271,28 @@ frame 7. Tests: `FMF.Tests` 331 (+1 easing test; the 3 known Windows-path failur
 **Known limits:** the blend mixes joint rotations; nothing checks contacts during it (a limb may pass through the device for
 a moment). The headless test setup draws ~12 frames a second, so the GIFs are choppier than the game on a real GPU.
 
+
+## FMF Pose - the restraint appears once she is in it; holes off the bone (2026-12-30, L3; the user: "Fix fits. Also restraints should appear after the pose is fully taken")
+
+**What.** (1) While FMF blends her into a pose, the request's model (`PoseRequest.Model`) is hidden: the first frame its root
+exists, every enabled renderer under it is switched off and remembered; when the blend-in is through (game time since the start
+>= its seconds) or the request stops, exactly those are switched on again. `PoseRequest.ShowModelWhenPosed` (default true; off =
+the mod shows its model itself), `PoseReport.ModelShown`. A new request's `Report` is cleared at its start, so a mod never reads
+an earlier run's "shown". Hogtie and WallRestraint keep a placed, empty device visible until `ModelShown` (she steps back into
+the empty one, then the fitted one replaces it). (2) `Hub.Body.Hole(segment, from, to, out offset, out radius, clothes)`: the
+smallest round hole around her outline over a range when its centre may sit off the bone line (a bone is rarely in the middle
+of its limb): the profile's sector points enclosed by the smallest circle (`PoseMath.Enclose`, Welzl, deterministic), the
+centre turned with the bone into the world. Kept per range, so asking every frame is cheap. (3) `HubController.Place(id)`
+(diagnostics): places a placeable where she stands, as the panel does (`sfm probe call RestraintHub.HubController::Place
+WallRestraintFitting`; then `sfm key f` at it).
+
+**Code:** `PoseSystem.ShowWhenPosed` / `Reveal` (run fields `StartedGame`, `Revealed`, `Hidden`), `BodyProfile.Hole`,
+`PoseMath.Enclose`, `Backend.Hole` in `PoseSystem`; API in `src/RestraintHub/Pose.cs`.
+
+**Evidence:** WallRestraint put on with FMF: `ModelShown` false at blend 0.55, true at blend 1. The placed one entered with F:
+`_emptyWaits` holds the empty rig while `ModelShown` is false, cleared (hidden) the next frame it is true. GIFs in the workspace's
+`logs/gifs/2026-12-30-fit-reveal/` (no restraint while she moves to the wall; from a placed one the empty restraint stays until
+she is in it). Tests: `FMF.Tests` 333 (+2: a hole 1 cm off the bone fits the 3 cm limb at 3.1 cm where the bone-centred reach
+needs 4.0; enclosing circle of two points / an equilateral triangle) and the 3 known Windows-path failures.
+
+**Known limits:** only renderers under `Model` are hidden (parts a mod draws elsewhere are its own business).

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace FMF.Logic.Pose
@@ -18,6 +19,49 @@ namespace FMF.Logic.Pose
         }
 
         public static Vector3 Unit(Vector3 v) => Unit(v, Vector3.UnitY);
+
+        /// <summary>The smallest circle around <paramref name="pts"/> (Welzl's incremental method, in the given order:
+        /// deterministic). Radius 0 for none.</summary>
+        public static (Vector2 Centre, float Radius) Enclose(IReadOnlyList<Vector2> pts)
+        {
+            if (pts.Count == 0) return (Vector2.Zero, 0f);
+            Vector2 c = pts[0];
+            float r = 0f;
+            bool Out(Vector2 p) => Vector2.Distance(p, c) > r * (1f + 1e-6f) + 1e-7f;
+            for (int i = 1; i < pts.Count; i++)
+            {
+                if (!Out(pts[i])) continue;
+                c = pts[i];
+                r = 0f;
+                for (int j = 0; j < i; j++)
+                {
+                    if (!Out(pts[j])) continue;
+                    c = (pts[i] + pts[j]) / 2f;
+                    r = Vector2.Distance(pts[i], pts[j]) / 2f;
+                    for (int k = 0; k < j; k++)
+                    {
+                        if (!Out(pts[k])) continue;
+                        (c, r) = Circumcircle(pts[i], pts[j], pts[k]);
+                    }
+                }
+            }
+            return (c, r);
+        }
+
+        private static (Vector2, float) Circumcircle(Vector2 a, Vector2 b, Vector2 c)
+        {
+            float d = 2f * (a.X * (b.Y - c.Y) + b.X * (c.Y - a.Y) + c.X * (a.Y - b.Y));
+            if (Math.Abs(d) < 1e-12f)
+            {
+                // in a line: the circle over the two farthest apart
+                var (p, q) = Vector2.Distance(a, b) >= Vector2.Distance(a, c) ? (a, Vector2.Distance(a, b) >= Vector2.Distance(b, c) ? b : c) : (a, c);
+                if (Vector2.Distance(b, c) > Vector2.Distance(p, q)) (p, q) = (b, c);
+                return ((p + q) / 2f, Vector2.Distance(p, q) / 2f);
+            }
+            float a2 = a.LengthSquared(), b2 = b.LengthSquared(), c2 = c.LengthSquared();
+            var o = new Vector2((a2 * (b.Y - c.Y) + b2 * (c.Y - a.Y) + c2 * (a.Y - b.Y)) / d, (a2 * (c.X - b.X) + b2 * (a.X - c.X) + c2 * (b.X - a.X)) / d);
+            return (o, Math.Max(Vector2.Distance(o, a), Math.Max(Vector2.Distance(o, b), Vector2.Distance(o, c))));
+        }
 
         /// <summary>Eased progress for a blend: 0 at <paramref name="t"/> &lt;= 0, 1 at &gt;= 1, slow at both ends with no
         /// jump in speed or acceleration (6t^5 - 15t^4 + 10t^3).</summary>

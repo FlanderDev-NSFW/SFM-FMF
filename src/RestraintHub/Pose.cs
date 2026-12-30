@@ -270,6 +270,9 @@ namespace RestraintHub
         /// (<see cref="PoseRequest.BlendInSeconds"/>). Parts that follow her bones may wait for 1.</summary>
         public float Blend { get; internal set; } = 1f;
 
+        /// <summary>The restraint's model is shown (<see cref="PoseRequest.ShowModelWhenPosed"/>: once she is in the pose).</summary>
+        public bool ModelShown { get; internal set; } = true;
+
         /// <summary>Collide: the deepest overlap left between her held limbs and her other parts or the obstacles (metres, by
         /// FMF's capsule shapes; 0 = clear), and between which (e.g. <c>"hand L / hand R"</c>; empty when clear).</summary>
         public float Overlap { get; internal set; }
@@ -350,6 +353,11 @@ namespace RestraintHub
         /// <c>Pose.BlendOutSeconds</c>. <see cref="PoseReport.Blend"/> says how far in she is.</summary>
         public float BlendInSeconds = -1f, BlendOutSeconds = -1f;
 
+        /// <summary>Hide the renderers under <see cref="Model"/> while she moves into the pose, and show them once she is in it
+        /// (default): the restraint appears on her rather than waiting in the air for her limbs. <see cref="PoseReport.ModelShown"/>
+        /// says when it is shown (e.g. to hide a placed, empty copy only then).</summary>
+        public bool ShowModelWhenPosed = true;
+
         /// <summary>The last solve (null before the first).</summary>
         public PoseReport Report { get; internal set; }
 
@@ -393,6 +401,17 @@ namespace RestraintHub
             /// <summary>The smallest oval centred on the bone line that clears her outline over [<paramref name="from"/>,
             /// <paramref name="to"/>], its axes along <paramref name="across"/> (world; its part along the segment is dropped)
             /// and square to it: half-widths (metres). False when not measured.</summary>
+            /// <summary>The smallest round hole that clears her outline over [<paramref name="from"/>, <paramref name="to"/>] when
+            /// its centre may sit off the bone line (2.8): <paramref name="offset"/> = from the bone line to the hole's centre (world,
+            /// as the segment is turned now: ask again when it moves - the answer is kept, so every frame is fine),
+            /// <paramref name="radius"/> its radius (metres; add your clearance). False when not measured.</summary>
+            public static bool Hole(Segment s, float from, float to, out Vector3 offset, out float radius, bool clothes = true)
+            {
+                offset = Vector3.zero;
+                radius = 0f;
+                return Backend.Pose != null && Backend.Pose.Hole(s, from, to, !clothes, out offset, out radius);
+            }
+
             public static bool Oval(Segment s, float from, float to, Vector3 across, out float half, out float halfOther, bool clothes = true)
             {
                 half = halfOther = 0f;
@@ -478,6 +497,7 @@ namespace RestraintHub
         Vector3 Point(Segment s, float along);
         float Radius(Segment s, float from, float to, bool skinOnly);
         bool Oval(Segment s, float from, float to, Vector3 across, bool skinOnly, out float half, out float halfOther);
+        bool Hole(Segment s, float from, float to, bool skinOnly, out Vector3 offset, out float radius);
         bool Free(Segment s, float inner, float outer, out float from, out float to);
         void Remeasure();
         bool HasRest { get; }

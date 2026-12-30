@@ -252,6 +252,8 @@ namespace FMF.Tests
             return new BakedMesh { Name = label + (skin ? " skin" : " cloth"), Skin = skin, P = p.ToArray(), Tri = t.ToArray(), Label = lab };
         }
 
+        private static bool Vector2Near(System.Numerics.Vector2 a, System.Numerics.Vector2 b) => System.Numerics.Vector2.Distance(a, b) < 1e-4f;
+
         private static void ProfileTests()
         {
             // a left forearm along -x, oval 3.5 x 2.5 cm (wide along z), a sleeve of 4 cm round it, the torso's skin touching it
@@ -274,6 +276,24 @@ namespace FMF.Tests
             body.Oval(Seg.ForearmL, 0.85f, 0.9f, Vector3.UnitY, turned, true, out float h2, out float h3);
             Check(Near(h2, 0.035f, 0.0025f) && Near(h3, 0.025f, 0.0025f), "profile: kept in the bone's frame (turned with it)");
             Check(body.Radius(Seg.ShinL, 0f, 1f, true) == 0f, "profile: an unmeasured segment reads 0");
+            // a round hole off the bone line: a 3 cm tube whose middle is 1 cm beside the bone
+            {
+                var off = new Vector3(0f, 0f, 0.01f);
+                var lines2 = new SegLine[(int)Seg.Count];
+                lines2[(int)Seg.ForearmL] = new SegLine { A = a, B = b, Rot = rot, Ok = true };
+                var body2 = BodyMeasure.Measure(lines2, new List<BakedMesh> { Tube(a + off, b + off, 0.03f, 0.03f, Vector3.UnitY, Region.ForearmL, true) });
+                bool got = body2.Hole(Seg.ForearmL, 0.4f, 0.6f, true, out var local, out float hr);
+                var world = Vector3.Transform(local, rot);
+                float reach = body2.Radius(Seg.ForearmL, 0.4f, 0.6f, true);
+                Check(got && Near(hr, 0.03f, 0.0015f) && Vector3.Distance(world, off) < 0.002f && reach > 0.038f,
+                      "profile: a hole off the bone fits the limb (r " + (hr * 100f).ToString("0.00") + " cm, centre " + (world * 100f).ToString() + " cm; on the bone it needs " + (reach * 100f).ToString("0.00") + ")");
+            }
+            {
+                var (c, r) = PoseMath.Enclose(new[] { new System.Numerics.Vector2(0, 0), new System.Numerics.Vector2(2, 0), new System.Numerics.Vector2(1, 1), new System.Numerics.Vector2(1, 0.2f) });
+                var (c3, r3) = PoseMath.Enclose(new[] { new System.Numerics.Vector2(0, 0), new System.Numerics.Vector2(2, 0), new System.Numerics.Vector2(1, 1.7320508f) });
+                Check(Near(r, 1f, 1e-4f) && Vector2Near(c, new System.Numerics.Vector2(1, 0)) && Near(r3, 1.1547005f, 1e-4f) && Vector2Near(c3, new System.Numerics.Vector2(1, 0.5773503f)),
+                      "enclosing circle: two far points, an equilateral triangle");
+            }
             // labels from the nearest skin
             var lab = BodyMeasure.LabelByNearest(new[] { a + new Vector3(-0.1f, 0.045f, 0f), new Vector3(5f, 5f, 5f) }, skin);
             Check(lab[0] == Region.ForearmL && lab[1] == Region.None, "profile: clothes take the nearest skin's part");

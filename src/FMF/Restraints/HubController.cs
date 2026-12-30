@@ -36,6 +36,14 @@ namespace RestraintHub
         /// <summary>The placed objects on this map: "Apart: Hogtie (1.20, 0.00, -2.40) (3 in all)"; * = she is in it (diagnostics).</summary>
         public static string PlacedStatus => Placements.Describe();
 
+        /// <summary>Diagnostics (AgentProbe): place the placeable with this id where she stands, as the panel's Place does.</summary>
+        public static string Place(string id)
+        {
+            foreach (var p in Hub.Places)
+                if (p.Id == id) return Placements.Place(p) ?? "placed";
+            return "no placeable " + id;
+        }
+
         /// <summary>The ecstasy gauge and what the hub adds: "0.420, worn 0.02/s, scale 1" (diagnostics).</summary>
         public static string ArousalStatus => Arousal.Status;
 

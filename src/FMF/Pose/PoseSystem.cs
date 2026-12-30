@@ -28,7 +28,9 @@ namespace FMF.Pose
         {
             public PoseRequest R;
             public int Order, Calls;
-            public float Started, BlendIn;
+            public float Started, BlendIn, StartedGame;
+            public bool Revealed;
+            public List<Renderer> Hidden;
             public bool Remeasured, Checked, Called;
             public long Ticks;
             public double MsSum, MsMax;
@@ -215,6 +217,7 @@ namespace FMF.Pose
                     _blend?.Apply();
                 }
                 finally { rig.RestoreAnimated(); }
+                foreach (var run in _runs) ShowWhenPosed(run);
                 _frameMs = Ms(Stopwatch.GetTimestamp() - t0);
                 _frameMsMax = Math.Max(_frameMsMax * 0.999, _frameMs);
             }
@@ -489,6 +492,7 @@ namespace FMF.Pose
             r.HipDrop = r.SpreadBefore = r.SpreadAfter = 0f;
             r.TorsoMiss = r.Overlap = 0f;
             r.Blend = _blend == null ? 1f : _blend.Weight;
+            r.ModelShown = run.Revealed;
             r.OverlapAt = r.Moved = "";
             r.Frame = frame;
         }
@@ -735,9 +739,40 @@ namespace FMF.Pose
             if (rig == null) return "no player";
             float blend = Seconds(r.BlendInSeconds, _blendIn);
             BeginBlend(rig, blend);
-            _runs.Add(new Run { R = r, Order = ++_order, Started = Time.unscaledTime, BlendIn = blend });
+            r.Report = null; // a report from an earlier run would say its model is shown: none until this run's first solve
+            _runs.Add(new Run { R = r, Order = ++_order, Started = Time.unscaledTime, BlendIn = blend, StartedGame = Time.time });
             Plugin.Logger.LogInfo("[SFM] pose: " + r.Id + " started (" + _runs.Count + " running)");
             return null;
+        }
+
+        /// <summary><see cref="PoseRequest.ShowModelWhenPosed"/>: the model's renderers off until her blend into the pose is
+        /// through, then on again (only the ones FMF turned off).</summary>
+        private static void ShowWhenPosed(Run run)
+        {
+            if (run.Revealed) return;
+            bool hold = run.R.ShowModelWhenPosed && run.BlendIn > 0f && Time.time - run.StartedGame < run.BlendIn;
+            if (!hold) { Reveal(run); return; }
+            if (run.Hidden != null) return;
+            Transform root;
+            try { root = run.R.Model?.Invoke(); }
+            catch (Exception) { root = null; }
+            if (root == null) return; // not built yet: next frame
+            run.Hidden = new List<Renderer>();
+            foreach (var rend in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (rend == null || !rend.enabled) continue;
+                rend.enabled = false;
+                run.Hidden.Add(rend);
+            }
+        }
+
+        private static void Reveal(Run run)
+        {
+            run.Revealed = true;
+            if (run.Hidden == null) return;
+            foreach (var rend in run.Hidden)
+                if (rend != null) rend.enabled = true;
+            run.Hidden = null;
         }
 
         private static float Seconds(float asked, ConfigEntry<float> fallback) =>
@@ -757,6 +792,7 @@ namespace FMF.Pose
             if (run == null) return false;
             var rig = Rig();
             if (rig != null) BeginBlend(rig, Seconds(r.BlendOutSeconds, _blendOut));
+            Reveal(run); // the mod takes its model's visibility back
             _runs.Remove(run);
             string ms = run.MsFrames == 0 ? "-" : (run.MsSum / run.MsFrames).ToString("0.000", CultureInfo.InvariantCulture) + " ms (max " + run.MsMax.ToString("0.000", CultureInfo.InvariantCulture) + ")";
             Plugin.Logger.LogInfo("[SFM] pose: " + r.Id + " stopped after " + run.MsFrames + " frames, solve " + ms);
@@ -1054,6 +1090,19 @@ namespace FMF.Pose
                 if (_body == null || rig == null) return false;
                 var (a, _) = BodyMeasurer.Bones(rig, (Seg)s);
                 return a != null && _body.Oval((Seg)s, Math.Min(from, to), Math.Max(from, to), HerRig.N(across), HerRig.Q(a.rotation), skinOnly, out half, out halfOther);
+            }
+
+            public bool Hole(Segment s, float from, float to, bool skinOnly, out Vector3 offset, out float radius)
+            {
+                offset = Vector3.zero;
+                radius = 0f;
+                Want();
+                var rig = Rig();
+                if (_body == null || rig == null) return false;
+                var (a, _) = BodyMeasurer.Bones(rig, (Seg)s);
+                if (a == null || !_body.Hole((Seg)s, Math.Min(from, to), Math.Max(from, to), skinOnly, out var local, out radius)) return false;
+                offset = HerRig.U(System.Numerics.Vector3.Transform(local, HerRig.Q(a.rotation)));
+                return true;
             }
 
             public bool Free(Segment s, float inner, float outer, out float from, out float to)

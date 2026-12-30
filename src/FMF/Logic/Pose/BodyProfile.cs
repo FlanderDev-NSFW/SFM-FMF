@@ -165,6 +165,43 @@ namespace FMF.Logic.Pose
             return r;
         }
 
+        private readonly Dictionary<(int, float, float, bool), (Vector3 Offset, float Radius)> _holes = new Dictionary<(int, float, float, bool), (Vector3, float)>();
+
+        /// <summary>
+        /// The smallest round hole that clears her outline over [from, to], centred where it fits best rather than on the bone
+        /// line (a bone is rarely in the middle of its limb): its centre's offset from the bone line in the start bone's frame
+        /// (square to the segment) and its radius (m). False when not measured. Kept per range: cheap to ask every frame.
+        /// </summary>
+        public bool Hole(Seg seg, float from, float to, bool skin, out Vector3 offsetLocal, out float radius)
+        {
+            offsetLocal = Vector3.Zero;
+            radius = 0f;
+            var p = Segs[(int)seg];
+            if (p == null) return false;
+            var key = ((int)seg, from, to, skin);
+            if (_holes.TryGetValue(key, out var h)) { offsetLocal = h.Offset; radius = h.Radius; return radius > 0f; }
+            var (first, last) = p.Covering(from, to);
+            if (first < 0) return false;
+            float[] bins = skin ? p.Skin : p.Outer;
+            var pts = new List<Vector2>();
+            for (int s = first; s <= last; s++)
+                for (int b = 0; b < SegProfile.Bins; b++)
+                {
+                    float r = bins[s * SegProfile.Bins + b];
+                    if (r <= 0f) continue;
+                    // the sector's far corner side: a point anywhere in the 10 deg sector is within r of the bone, so both edges
+                    float w = 2f * MathF.PI / SegProfile.Bins;
+                    pts.Add(new Vector2(r * MathF.Cos(b * w), r * MathF.Sin(b * w)));
+                    pts.Add(new Vector2(r * MathF.Cos((b + 1) * w), r * MathF.Sin((b + 1) * w)));
+                }
+            if (pts.Count == 0) return false;
+            var (c, rad) = PoseMath.Enclose(pts);
+            offsetLocal = p.X * c.X + p.Y * c.Y;
+            radius = rad;
+            _holes[key] = (offsetLocal, radius);
+            return true;
+        }
+
         /// <summary>
         /// The smallest oval centred on the bone line that clears her outline over [from, to], with its axes along
         /// <paramref name="across"/> (world, its part along the segment dropped) and square to it, the aspect of her outline's
