@@ -1122,3 +1122,127 @@ limbs; a breast end is drawn towards the other). Never locked: the Links tab unh
 never opened the fast travel panel from the bridge (so the guard was tested on the panel opened from code - the same Move button);
 links between two points on her are drawn but don't collide with each other; map anchors are found by aiming only (not listed in
 the tab or `RtHub_Connectors`); railings with a mesh collider are not found; the indoor maps have no poles.
+
+## FMF Pose - her body measured, her limbs posed by IK (2026-12-29, L3; plan in the workspace's Agent-Docs, `investigations/2026-12-29-restraint-poses-ik.md`, phases 1-2)
+
+**What.** The restraint mods posed her arms and legs with their own maths and guessed her sizes (Yoke: neck 2.3 cm, wrists
+1.6 cm from the bone; SpreaderBar: a fixed cuff size), so their rings went into her skin (Yoke neck 0.9 cm, cuffs 0.5;
+SpreaderBar 1.9). FMF Pose measures her body from her meshes and solves her limbs from goals the mods name; FMF does the IK,
+the joint limits, the twist bones and the bone lengths the game draws with, once for all mods, and checks the result.
+
+**Code** (`src/FMF`):
+- Pure logic, tested (`Logic/Pose`, System.Numerics; `tests/FMF.Tests/PoseTests.cs`): `PoseMath`; `LimbSolver` (two bones with
+  a swivel: point and ring goals, a ring sliding over a range of the forearm or shin, bend hints, `MaxBend`, a spread of two legs
+  with the hips lowered; the bend side carried with the limb's swing; the animated twist kept relative to the limb plane);
+  `JointLimits` (our own ranges: elbow, knee, ankle 10-105 deg between the shin's and the foot's line, shoulder and hip swing,
+  `Describe` "knee L 158 (max 155)"); `BodyProfile` (per segment 19 stations x 36 sectors, skin and with clothes, kept in the
+  start bone's frame; `Radius`, `Oval`, and `Free`: how far her neighbouring parts come along a segment within a radius, by
+  0.5 cm rings, the third farthest vertex each); `MeshCheck` (`SkinCloud`, `SolidMesh`, `FaceGrid`: 1 cm cells searched in
+  shells, 3 cm cells for "nothing near", 1 cm ray cells for parity).
+- Glue (`Pose`): `HerRig` (bones; hinge axes from the avatar's pre-rotations and limit signs; the twist bones under the lower
+  bones; drawn lengths over spine, chest, neck, head and the limbs); `BodyMeasurer` (bakes her renderers minus `IgnoreMeshes`,
+  skin = `SkinMeshes`, skin labelled by bone weights, clothes by the nearest skin; il2cpp arrays copied in one block from after
+  their header, checked against the indexer); `PoseSystem` (the frame, measuring, checks, the backend).
+- Per frame (FMF's LateUpdate): the requests that ask for legs (and every request on its first frame) get their `Update`;
+  holders are picked per limb (`Priority`, then the latest started); legs (a spread when one request holds both, else single
+  goals); the hips lowered; the other `Update`s; the arms in the thorax frame; twist bones released for limbs no longer held.
+  Drawn lengths: applied before the solve, the animator's put back after, recorded in the main camera's `onPreCull`.
+- Measuring: on first use (synchronous, ~0.1 s once), then on a worker thread (the bake on the main thread, 5-10 ms): 0.5 s after
+  a request starts (without the restraint's model, `PoseRequest.Model`), when her renderers or bone lengths change (looked at
+  every 60 frames), on `Hub.Body.Remeasure`. Never in the render phase.
+- Put-on check, 1.25 s after a request starts (`Pose.CheckOnPutOn`): her skin and the model's meshes baked on the main thread
+  (13-14 ms), compared on a worker (0.2-0.4 s), logged as `[SFM-ACCEPT] pose: <id> restraint into skin X cm (<mesh> at <part>),
+  skin into restraint Y cm (...); limits: ...; solve A ms (max B); N meshes (K closed) checked in T ms (M on the main thread: her
+  skin S, the restraint R); per mesh (cm): <mesh> into/inside, ...`.
+- API (RestraintHub 2.8, `src/RestraintHub/Pose.cs`): `PoseRequest` (`Update`, `Goal(limb)` with `Point` / `Ring`, `Bend`, `End`
+  Keep / World / Straight; `Spread`; `LowerHips`; `Priority`; `Model`; `Report`), `Hub.Pose` / `Hub.Unpose` / `Hub.TryPose`;
+  `Hub.Body` (`Measured`, `Version`, `Length`, `Point`, `Radius`, `Oval`, `Free`, `Remeasure`, `Describe`).
+- Config, section `Pose`: `CheckOnPutOn` (true), `TwistShare` (0.5), `IgnoreMeshes`, `SkinMeshes` (an invalid pattern falls back
+  to the default). Diagnostics: `get FMF.Plugin::PoseStatus`, `call FMF.Plugin::PoseCheck <id>`; log `[SFM] pose:`.
+
+**Evidence** (workspace copy, new game, Apartment; the independent check is AgentProbe's `pose clip`):
+- Measured from the bone (skin): neck 3.8 cm, upper arm 4.0, wrist 2.6, thigh 10.1, ankle 4.0; lengths upper arm 24.0, forearm
+  23.0, thigh 36.4, shin 38.6, neck 6.5 cm. Sources: `Selestia_body` (labels by bone weights), `Body.001` (the face, by the
+  nearest bone), the coat and shoes as clothes.
+- Offline against the mods' own solvers (800 random cases): the ring solve equals the Yoke's (elbow and hand 0.000 mm, tilt
+  0.04 deg), the spread the SpreaderBar's within 0.5 mm (after the bend side was carried with the swing: 10.8 mm before).
+- Yoke 3.1: `pose clip` 0.0 cm for all 5 parts; the 3.0 poser in the same session: neck 0.8, cuffs 0.5, rods 0.5. Limits none,
+  solve 0.10-0.14 ms on average. Its neck ring is lifted from `NeckRingAt` 0.25 to 0.41-0.44 of her neck (`Free`: her shoulders
+  reach 0.06-0.08 of it at the ring's radius); at 0.25 its edge went 0.9 cm into her shoulders, at 0.3 0.7, from 0.35 clear.
+- SpreaderBar 3.1: `pose clip` 0.0 cm for all 8 parts; with `FitToBody` off (the fixed cuffs) 1.9 cm, the baseline. The 3.0
+  poser with fitted cuffs also reads 0.0: the gain is the fit. Solve 0.13-0.19 ms on average.
+- RestraintTemplate 2.1 (wrists held in front of her): both reached (miss 0), no limits, no hand contact.
+- Cost: a request's solve 0.10-0.19 ms on average, up to ~1 ms in its first frames (7 ms before `WarmUp` compiles the solver on a
+  worker at load); the check 13-14 ms on the main thread (100 ms before the block copies; 700 ms when it all ran there).
+- Tests: `FMF.Tests` 314 passed (the 3 failures are the known Windows-path tests on Linux); `RestraintHub.Tests` 74.
+
+**Known limits (phases 1-2; the torso and collisions came in phase 3, below):** `Free` doesn't measure the upper arm's and thigh's start (her torso there moves with the pose); the check counts her
+skin meshes only; the first measurement after a load runs on the main thread (~0.1 s once); the drawn-lengths difference was
+not seen at the default body settings, so that path is untested in game; the solve in a request's first frames (~1 ms) is
+above the 0.3 ms aim.
+
+## FMF Pose, phase 3 - her torso, a rest reference, hands and feet kept clear (2026-12-30, L3; same plan, phase 3)
+
+**What.** Phases 1-2 posed the limbs from wherever the animation had left her, so a Hogtie put on from all fours ended in a
+different pose than one put on standing (hands 1.9 cm into her body against 0.9), and nothing kept a hand out of a foot, a thigh,
+the floor or a wall. Phase 3 adds the hips, spine, neck and head to the solve, a pose reference independent of the animation
+(her rest pose), and a contact step for the hands and feet. The Hogtie (2.1) and WallRestraint (2.1) moved over, each with its old
+poser behind its `Pose.UseFmf` setting.
+
+**Code:**
+- API (RestraintHub 2.8, unreleased): `PoseRequest.Reference` (`Animation` | `Rest`), `PoseRequest.Torso` (`TorsoGoal`: `Hips`,
+  `HipsUp`, `Right`, `Chest`, `Neck`, `Head`, `Arch`; `Set(...)`), `UpdateArms` (a callback after the torso and legs, so the
+  arms can be fitted to where her shoulders really are), `Collide`, `MaxTurnDeg` (35), `MaxSwivelDeg` (25), `Margin` (0.4 cm),
+  `Obstacles` (`Plane`, `Bar`); `LimbGoal.BendFreedomDeg` (90; 0 = the elbow or knee exactly towards `Bend`: a cuff on the upper
+  arm or a tube at the knee holds it) and `LimbGoal.Collide`; `PoseReport.TorsoMiss`, `Overlap`, `OverlapAt`, `Moved`;
+  `Hub.Body.HasRest`, `Hub.Body.RestPoint(bone)` (where her rest pose puts a bone: mods measure from it so their layout does not
+  depend on what she was doing).
+- The rest pose: from her body renderer's bind poses (the one with the most key bones, `Body.001`, 50 bones). A bone's bind
+  rotation is the inverse of its bind pose's; its rest local rotation is its parent's bind rotation inverted times its own.
+  `Animator.GetHumanPose` and `humanDescription` close the game in this build (L3 2026-12-29), so the avatar's own T-pose
+  cannot be read. Her bind pose is a T-pose (arms 90 deg from her sides).
+- Per frame: 1. `Update` for torso, leg and first-frame requests; 2. the torso (rest: spine, chest, neck, head and clavicles to
+  their rest relation; the hips turned so the line to the chest or neck lies along `HipsUp` and the hip joints along `Right`,
+  then moved; the spine and chest aimed at the chest and neck, a two-bone bend when no chest is given; the neck at the head);
+  3. legs; 4. the other `Update`s; 5. `UpdateArms`; 6. arms (with `Rest`, from the rest limb under the parent as it now is, so
+  the result does not depend on the animation); 7. contacts; 8. twist bones released, fingers and toes to rest for rest-solved
+  limbs.
+- Contacts (`Logic/Pose/Contact.cs`, pure, tested): tapered capsules per segment (radii from the measured skin, the 70th percentile
+  of each station), hands and feet as a slab of three capsules (`EndShape`: measured from the skin in the end bone's frame,
+  length 3rd-97th percentile, width axis by PCA, half sizes at the 92nd; estimated when under 30 vertices). Each held limb with
+  `Collide` is searched against the other limbs, the neck, the request's obstacles and planes: swivel (point goals) in 5 steps
+  either way, then the hand or foot turned in 8 directions x 3 sizes up to `MaxTurnDeg`, then the swivel again; cost
+  sum((depth + margin)^2) + 1e-7 angle^2, deterministic. Two rounds, each from the solved pose against the others as they then
+  are (a limb never turns further than its limit in total). A turn-only search looks only at what the hand or foot can reach.
+  `ContactCache`: the same inputs (0.1 mm, 1e-4 of a turn) give the last move back without a search.
+- `LimbSolver.SolveInRange`: a point goal's swivel search to get the joints in range now stops at `BendFreedom` (it turned the
+  Hogtie's elbows up to 90 deg off their cuffs to escape a shoulder-twist limit: elbows 4.3 cm off, cuff axes 10 deg).
+- Diagnostics: `PoseStatus` adds `rest pose from ...`, `hands/feet (cm)`, per request `torso miss`, `moved: hand L turned 23`,
+  `overlap`, and `last frame: torso X ms (rest, hips, spine and head), the mods' callbacks, legs, arms, collisions (searches
+  cached N of M)`.
+
+**Evidence** (new game, Apartment; `pose clip` is AgentProbe's independent check):
+- Rest pose read in game: "rest pose from 'Body.001': 50 bones, arms 90 deg from her sides".
+- Hogtie 2.1, put on standing and put on from all fours (Binders worn, then taken off, then the Hogtie): the same lock line
+  (scale 0.740, ankle bar 0.101 m, shins lean 40.107 deg, hips 0.107 m up) and the same `pose clip` to the 0.1 cm: body parts into
+  each other none (target 0.5 cm; the old poser in the same build: hands into each other 1.3 cm, the base 1.6 cm into a thigh,
+  hands 1.4 cm into the base); the restraint 0.5 cm into her skin at most (base at the thigh, ankle cuffs 0.4-0.5); axes off
+  0.0-0.4 deg, misses 0.0-0.3 cm; hands turned 35 deg (the limit) to clear her feet; limits shoulder twist -152 (min -100), as
+  the old poser.
+- WallRestraint 2.1 (Apartment wall `Cube (2)`, her position set to (-2.6, 0, 0), `FaceNearestWall`, `LockHere`): body parts
+  into each other none, as the old poser; the arm cuffs 2.6 cm into her upper arms (old poser 1.7-1.9), the shins 3.0 cm into
+  the tube's mouth (old 2.0-2.1), the collar 2.0 (same), the back rest 0.0 (old 0.4). Hip flexion -66 (min -35) is the layout's
+  (the knees in the tubes), reported but not limited. Her head faces out of the wall, tipped as the layout says (the old poser
+  kept the animation's head turn).
+- Cost (Hogtie, after the cache and the turn-only search): 0.4 ms a frame on a quiet frame (torso 0.1, callbacks 0.07, legs
+  0.06, arms 0.04, collisions 0.1 with ~97 % of searches cached), 0.9-1.3 ms on busy frames of this headless setup; before:
+  2.9 ms (max 8). The 0.3 ms aim is not met.
+- Tests: `FMF.Tests` 330 passed (16 contact tests; the 3 failures are the known Windows-path tests); `RestraintHub.Tests` 74;
+  `Hogtie.Tests` 69; `WallRestraint.Tests` 67.
+
+**Known limits:** WallRestraint's arm cuffs sit 0.7-0.9 cm deeper than with its old poser (the cuffs stay upright to the wall;
+the rest-pose upper arm twist puts the arm's skin off the bone line differently): its `UseFmf` defaults to true like the
+Hogtie's, but the cuffs should be fitted to the measured arm before release. The torso is aimed, not solved against limits.
+Collisions: hands and feet only (the segments swivel for point goals when `MaxSwivelDeg` > 0); no torso capsule (the hands are
+kept off her body by the mods' layouts); thighs never against each other. Six other restraint mods are not moved over yet
+(decision 3 in the plan).

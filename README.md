@@ -1,4 +1,4 @@
-# FMF 1.0.0
+# FMF 1.1.0
 
 **Flanders Manaka Framework** for **Secret Flasher Manaka**: one screen for her clothes, restraints, placed objects, links,
 outfits and every mod's settings - with a live preview of her. It replaces **RestraintHub's panel and phone app** (the restraint mods keep
@@ -9,7 +9,7 @@ working) and **Cosplay Loader** (its packs and saves keep working), and adds its
 - BepInEx 6 for IL2CPP (tested with build 738)
 - Optional: Custom Missions v2 2.4.x (missions can then use clothes and restraints)
 
-RestraintHub comes with FMF (`BepInEx/plugins/RestraintHub/`, version 2.7.0) - don't install it separately.
+RestraintHub comes with FMF (`BepInEx/plugins/RestraintHub/`, version 2.8.0) - don't install it separately.
 
 ## Install
 1. Extract the zip into the game folder (the folder with `SecretFlasherManaka.exe`). You get `BepInEx/plugins/FMF/` and
@@ -55,6 +55,14 @@ What a link does:
 - A link can't be hooked through a wall. Links are **never locked**: unhook them in the Links tab, or hold the escape key (**V**,
   everything off). They come off by themselves when an end is gone (taken off, picked up). Saved with the game.
 
+### Restraint poses (FMF 1.1)
+FMF measures her body (how long her arms and legs are, how thick her neck, wrists and ankles are) and holds her arms and legs in
+the poses restraints ask for, with natural limits for elbows, knees and ankles. It can also hold her hips, back and head, start
+from her rest pose (so a pose is the same whatever she was doing before), and keep her hands and feet out of each other, her legs,
+the restraint, the floor and walls. Restraints made for it (**Yoke 3.1**, **Spreader Bar 3.1**, **Hogtie 2.1**, **Wall Restraint
+2.1**) size their rings and cuffs to her and leave her body to FMF; each has a `Pose.UseFmf` setting to go back to its own poser. A moment after such a restraint goes on, FMF checks it against her skin and writes the result to the log
+(`BepInEx/LogOutput.log`, `[SFM-ACCEPT] pose:`).
+
 The game's rules stay: only owned items can be equipped (buy them in the **PC Online Shop** - FMF pack items with a price are
 sold there too), and clothes that cover her go on only near her coat (as in the game's own menu). A **locked** restraint comes off
 only by struggling (hold **F**) or with the Handcuff Key.
@@ -66,6 +74,9 @@ only by struggling (hold **F**) or with the Handcuff Key.
 |---|---|---|
 | Items.EverythingAvailable | false | every FMF pack item is owned from the start |
 | Packs.LiveReload | true | reload a pack while the game runs when its files change (for pack authors) |
+| Pose.CheckOnPutOn | true | check a restraint against her skin a moment after it starts posing her, and log the result |
+| Pose.TwistShare | 0.5 | how much of a held hand's turn the forearm's twist bone takes |
+| Pose.IgnoreMeshes / SkinMeshes | (names) | which of her meshes the body measurement leaves out / counts as skin |
 
 The restraint keys and rules are in `BepInEx/config/FlanderDev.SFM.RestraintHub.cfg` ("Restraint keys & rules" on the Settings tab).
 
@@ -78,6 +89,9 @@ The restraint keys and rules are in `BepInEx/config/FlanderDev.SFM.RestraintHub.
 - **Missions:** Custom Missions v2 scripts can equip / unequip clothes (`FMF_*`, `docs/Missions.md`) and restraints (`RtHub_*`), and
   hear of links (`RtHub_Linked` / `RtHub_Unlinked`).
 - **Links and performance:** about 0.35 ms a frame per link (8 links: about 3 ms).
+- **Poses and performance:** about 0.1-0.2 ms a frame per restraint that poses only her arms or legs, about 0.4-1 ms for one
+  that poses her whole body and keeps her hands clear (Hogtie, Wall Restraint). Measuring her and the skin check run in the
+  background; the first measurement after a load takes about 0.1 s once.
 - Saved outfits are files in `BepInEx/config/FMF/Outfits` (their picture is always the front view, whatever the preview shows); item
   pictures are cached in `BepInEx/cache/FMF/icons` - Settings > FMF > **Redraw pictures** makes them again (after her body or a pack changed).
 - Escape inside a text field (search, outfit name) only leaves the field; a second Escape closes the screen.
@@ -87,8 +101,8 @@ Single-player / offline only. Code: MIT licence (`LICENSE.txt`).
 ## Building from source
 - .NET SDK 8, and a copy of the game with BepInEx 6 IL2CPP started once: copy `Directory.Build.local.props.example` to
   `Directory.Build.local.props` and set `GameDir`. Then `dotnet build src/FMF/FMF.csproj -c Release`.
-- `src/FMF` is the mod, `src/RestraintHub` the RestraintHub 2.7.0 API it ships (the restraint mods compile against it; since 2.6
+- `src/FMF` is the mod, `src/RestraintHub` the RestraintHub 2.8.0 API it ships (the restraint mods compile against it; since 2.6
   code mods also add clothing with it: `Hub.Register(Garment)`, see `Garment.cs`; since 2.7 connection points for links:
-  `Connector`, `Hub.Link`, see `Links.cs`), `tests/`
+  `Connector`, `Hub.Link`, see `Links.cs`; since 2.8 poses: `PoseRequest`, `Hub.Pose`, `Hub.Body`, see `Pose.cs`), `tests/`
   its tests, `lib/SfmKit` a copy of the shared [SfmKit](https://github.com/FlanderDev-NSFW/SfmKit) library, `docs/` the developer
   notes, the pack format (`PackFormat.md`) and the missions reference (`Missions.md`).

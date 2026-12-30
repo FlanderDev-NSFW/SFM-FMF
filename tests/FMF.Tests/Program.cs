@@ -41,6 +41,8 @@ namespace FMF.Tests
             GltfTests();
             var (lp, lf) = LinkChainSuite.Run();
             _passed += lp; _failed += lf;
+            var (pp, pf) = PoseSuite.Run();
+            _passed += pp; _failed += pf;
             Console.WriteLine(_passed + " passed, " + _failed + " failed");
             return _failed == 0 ? 0 : 1;
         }

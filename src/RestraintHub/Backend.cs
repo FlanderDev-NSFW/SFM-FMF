@@ -21,6 +21,8 @@ namespace RestraintHub
         internal static Func<string, string, string, bool> UnlinkFn;
         internal static Func<string, string, int> UnlinkAllFn;
         internal static Func<string, string, float, bool> SetLinkLengthFn;
+        /// <summary>(2.8) FMF Pose: the body model and pose requests (Pose.cs).</summary>
+        internal static IPoseBackend Pose;
         /// <summary>FMF has added its costume records: garments registered now would get none.</summary>
         internal static bool GarmentsClosed;
 

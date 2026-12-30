@@ -21,7 +21,7 @@ namespace FMF
     {
         public const string PluginGuid = "FlanderDev.SFM.FMF";
         public const string PluginName = "FMF";
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "1.1.0";
 
         internal static ManualLogSource Logger;
 
@@ -51,6 +51,7 @@ namespace FMF
             ClassInjector.RegisterTypeInIl2Cpp<FmfBehaviour>();
             AddComponent<FmfBehaviour>();
             RestraintHub.HubHost.Start(this);
+            Pose.PoseSystem.Init(Config); // FMF Pose: Hub.Body and Hub.Pose (RestraintHub 2.8)
             ApiGarments.Connect();
             Clothing.ClothingMissions.Init(); // after the hub connected to Custom Missions v2
             string loader = ClLegacy.RemoveLoaderText();
@@ -92,6 +93,13 @@ namespace FMF
             ClLegacy.Notice = null;
         }
 
+        /// <summary>Diagnostics: FMF Pose's body model and running pose requests (<c>game get 'FMF.Plugin::PoseStatus'</c>).</summary>
+        public static string PoseStatus => Pose.PoseSystem.Describe();
+
+        /// <summary>Diagnostics: check the running pose requests whose id contains <paramref name="id"/> against her skin now
+        /// (<c>game call FMF.Plugin PoseCheck Yoke</c>); also logged as an <c>[SFM-ACCEPT] pose:</c> line.</summary>
+        public static string PoseCheck(string id) => Pose.PoseSystem.CheckNow(id);
+
         /// <summary>Diagnostics: the items of a slot or kind, e.g. <c>game call FMF.Plugin ItemList Top</c>.</summary>
         public static string ItemList(string what) => Items.List(what);
     }
@@ -122,10 +130,14 @@ namespace FMF
                 Clothing.ClothingMissions.Tick(); // after the screen: it undoes its previews in the frame it notices it closed
             }
             catch (Exception e) { Plugin.Fail("menu entry", e); }
+            try { Pose.PoseSystem.Tick(); }
+            catch (Exception e) { Plugin.Fail("pose", e); }
         }
 
         private void LateUpdate()
         {
+            try { Pose.PoseSystem.LateTick(); } // before the links: chains hang from where the pose put her
+            catch (Exception e) { Plugin.Fail("pose (solve)", e); }
             try { Links.LinkSystem.LateTick(); }
             catch (Exception e) { Plugin.Fail("links", e); }
         }
