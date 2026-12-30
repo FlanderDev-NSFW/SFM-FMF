@@ -266,6 +266,10 @@ namespace RestraintHub
         /// <summary>Torso: how far the neck and head joints are from their goals (metres; the bones keep their lengths).</summary>
         public float TorsoMiss { get; internal set; }
 
+        /// <summary>How far she is drawn in the solved pose: 0 = still as she was when a pose started or stopped, 1 = fully
+        /// (<see cref="PoseRequest.BlendInSeconds"/>). Parts that follow her bones may wait for 1.</summary>
+        public float Blend { get; internal set; } = 1f;
+
         /// <summary>Collide: the deepest overlap left between her held limbs and her other parts or the obstacles (metres, by
         /// FMF's capsule shapes; 0 = clear), and between which (e.g. <c>"hand L / hand R"</c>; empty when clear).</summary>
         public float Overlap { get; internal set; }
@@ -340,6 +344,11 @@ namespace RestraintHub
         /// <summary>The gap kept (metres).</summary>
         public float Margin = 0.004f;
         public readonly PoseObstacles Obstacles = new PoseObstacles();
+
+        /// <summary>How long FMF takes to ease her from the pose she is in into this one when it starts, and back to her animation
+        /// when it stops (seconds, eased in and out; 0 = at once). Negative: FMF's settings <c>Pose.BlendInSeconds</c> /
+        /// <c>Pose.BlendOutSeconds</c>. <see cref="PoseReport.Blend"/> says how far in she is.</summary>
+        public float BlendInSeconds = -1f, BlendOutSeconds = -1f;
 
         /// <summary>The last solve (null before the first).</summary>
         public PoseReport Report { get; internal set; }
@@ -451,6 +460,7 @@ namespace RestraintHub
             }
             if (r.HipDrop > 0f) sb.Append("; hips lowered ").Append(F(r.HipDrop));
             if (r.TorsoMiss > 0f) sb.Append("; torso miss ").Append(F(r.TorsoMiss));
+            if (r.Blend < 1f) sb.Append("; blending in ").Append(F(r.Blend));
             if (r.Moved.Length > 0) sb.Append("; moved: ").Append(r.Moved);
             if (r.OverlapAt.Length > 0) sb.Append("; overlap ").Append(F(r.Overlap)).Append(" (").Append(r.OverlapAt).Append(')');
             sb.Append("; limits ").Append(r.Limits.Length == 0 ? "none" : r.Limits);

@@ -19,6 +19,15 @@ namespace FMF.Logic.Pose
 
         public static Vector3 Unit(Vector3 v) => Unit(v, Vector3.UnitY);
 
+        /// <summary>Eased progress for a blend: 0 at <paramref name="t"/> &lt;= 0, 1 at &gt;= 1, slow at both ends with no
+        /// jump in speed or acceleration (6t^5 - 15t^4 + 10t^3).</summary>
+        public static float Ease(float t)
+        {
+            if (!(t > 0f)) return 0f;
+            if (t >= 1f) return 1f;
+            return t * t * t * (t * (t * 6f - 15f) + 10f);
+        }
+
         public static bool Finite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 
         public static bool Finite(Quaternion q) => float.IsFinite(q.X) && float.IsFinite(q.Y) && float.IsFinite(q.Z) && float.IsFinite(q.W);

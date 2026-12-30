@@ -55,6 +55,19 @@ namespace FMF.Tests
             var b = new Vector3(-0.6f, 0.1f, 0.7f);
             Check(Near(Vector3.Transform(Vector3.Normalize(a), PoseMath.FromTo(a, b)), Vector3.Normalize(b)), "FromTo turns a onto b");
             Check(Near(Vector3.Transform(Vector3.UnitY, PoseMath.FromTo(Vector3.UnitY, -Vector3.UnitY)), -Vector3.UnitY), "FromTo turns half round");
+            {
+                bool rising = true, mirrored = true;
+                for (int k = 1; k <= 100; k++)
+                {
+                    float t = k / 100f;
+                    rising &= PoseMath.Ease(t) >= PoseMath.Ease(t - 0.01f);
+                    mirrored &= Math.Abs(PoseMath.Ease(t) + PoseMath.Ease(1f - t) - 1f) < 1e-5f;
+                }
+                float slowStart = PoseMath.Ease(0.05f), slowEnd = 1f - PoseMath.Ease(0.95f);
+                Check(PoseMath.Ease(-1f) == 0f && PoseMath.Ease(0f) == 0f && PoseMath.Ease(1f) == 1f && PoseMath.Ease(2f) == 1f && PoseMath.Ease(float.NaN) == 0f
+                      && Math.Abs(PoseMath.Ease(0.5f) - 0.5f) < 1e-6f && rising && mirrored && slowStart < 0.002f && slowEnd < 0.002f,
+                      "blend easing: 0 to 1, rising, symmetric, slow at both ends");
+            }
             var q = PoseMath.FrameToFrame(Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, -Vector3.UnitY);
             Check(Near(Vector3.Transform(Vector3.UnitY, q), Vector3.UnitZ) && Near(Vector3.Transform(Vector3.UnitX, q), -Vector3.UnitY), "FrameToFrame: both axes land");
             var tw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.7f);

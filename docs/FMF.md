@@ -1246,3 +1246,28 @@ Hogtie's, but the cuffs should be fitted to the measured arm before release. The
 Collisions: hands and feet only (the segments swivel for point goals when `MaxSwivelDeg` > 0); no torso capsule (the hands are
 kept off her body by the mods' layouts); thighs never against each other. Six other restraint mods are not moved over yet
 (decision 3 in the plan).
+
+## FMF Pose - eased in and out (2026-12-30, L3; the user: "Instead of just snapping there I'd like the poses to be animated")
+
+**What.** A pose started at full weight in its first frame, so she snapped into a restraint and back out of it. Now FMF eases
+her: when a request starts or stops, the bones it may pose are kept as she is drawn then (the hips in the world, so a moved
+root does not jump; the spine, neck, head, clavicles, limbs, twist bones and fingers / toes as local rotations), and for the
+blend's time each frame's result - the solved pose, or her animation once nothing holds her - is mixed from there (slerp,
+eased by `PoseMath.Ease` = 6t^5 - 15t^4 + 10t^3: no jump in speed or acceleration). A start or stop during a blend begins
+from where she is drawn.
+
+**Code:** `src/FMF/Pose/PoseBlend.cs`; `PoseSystem.Start` / `Stop` begin it, `LateTick` applies it after the solve (and
+keeps running while nothing holds her until a blend-out is through); twist bones start each blended frame from the game's
+rest (nothing animates them). API: `PoseRequest.BlendInSeconds` / `BlendOutSeconds` (negative = FMF's settings),
+`PoseReport.Blend` (0..1; Describe "blending in 0.42"). Config `Pose.BlendInSeconds` (1.0), `Pose.BlendOutSeconds` (0.6). The
+remeasure after a start waits for the blend (+0.5 s) and the put-on check runs at max(1.25 s, blend + 0.75 s). WallRestraint
+2.1 keeps its cuffs and tubes where its layout put them until `Blend` reaches 1 (they follow her bones after).
+
+**Evidence:** `sfm rec` GIFs in the workspace's `logs/gifs/2026-12-30-poses-animated/` (Yoke, SpreaderBar, Hogtie from
+standing and from all fours, WallRestraint; each put on and taken off): she lowers into the hogtie, rises onto the wall, lifts
+her arms into the yoke, and moves back the same way when let go. Status during the Hogtie's start: "blending in 0.876" at
+frame 7. Tests: `FMF.Tests` 331 (+1 easing test; the 3 known Windows-path failures). `sfm log errors`: 0.
+
+**Known limits:** the blend mixes joint rotations; nothing checks contacts during it (a limb may pass through the device for
+a moment). The headless test setup draws ~12 frames a second, so the GIFs are choppier than the game on a real GPU.
+

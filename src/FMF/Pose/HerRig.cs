@@ -327,6 +327,17 @@ namespace FMF.Pose
             _twisted[i] = !share.IsIdentity;
         }
 
+        /// <summary>Every twist bone back as the game left it (nothing animates them: while a blend mixes into them, they start
+        /// each frame from there).</summary>
+        public void ResetTwists()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                if (Twist[i] != null) Twist[i].localRotation = _twistRest[i];
+                _twisted[i] = false;
+            }
+        }
+
         /// <summary>A limb no request holds any more: its twist bone back as the game left it.</summary>
         public void Release(int i)
         {

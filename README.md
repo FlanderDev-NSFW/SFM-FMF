@@ -75,6 +75,7 @@ only by struggling (hold **F**) or with the Handcuff Key.
 | Items.EverythingAvailable | false | every FMF pack item is owned from the start |
 | Packs.LiveReload | true | reload a pack while the game runs when its files change (for pack authors) |
 | Pose.CheckOnPutOn | true | check a restraint against her skin a moment after it starts posing her, and log the result |
+| Pose.BlendInSeconds / BlendOutSeconds | 1.0 / 0.6 | how long she takes to move into a restraint's pose and back out of it (0 = at once) |
 | Pose.TwistShare | 0.5 | how much of a held hand's turn the forearm's twist bone takes |
 | Pose.IgnoreMeshes / SkinMeshes | (names) | which of her meshes the body measurement leaves out / counts as skin |
 

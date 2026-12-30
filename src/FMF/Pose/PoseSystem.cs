@@ -28,7 +28,7 @@ namespace FMF.Pose
         {
             public PoseRequest R;
             public int Order, Calls;
-            public float Started;
+            public float Started, BlendIn;
             public bool Remeasured, Checked, Called;
             public long Ticks;
             public double MsSum, MsMax;
@@ -63,7 +63,8 @@ namespace FMF.Pose
         private static double _frameMs, _frameMsMax;
 
         private static ConfigEntry<bool> _checkOnPutOn;
-        private static ConfigEntry<float> _twistShare;
+        private static ConfigEntry<float> _twistShare, _blendIn, _blendOut;
+        private static PoseBlend _blend;
         private static Camera.CameraCallback _preCull;
 
         public static void Init(ConfigFile cfg)
@@ -72,6 +73,10 @@ namespace FMF.Pose
                 "A moment after a restraint starts holding her in a pose, check its model against her skin and write the result to the log ([SFM-ACCEPT] pose: ...).");
             _twistShare = cfg.Bind("Pose", "TwistShare", 0.5f,
                 "When a held hand turns about the forearm, the share of that turn the forearm's twist bone takes near the wrist (0 = none, 1 = all).");
+            _blendIn = cfg.Bind("Pose", "BlendInSeconds", 1.0f,
+                "How long she takes to move into a restraint's pose when it starts (seconds; 0 = at once). A restraint may set its own.");
+            _blendOut = cfg.Bind("Pose", "BlendOutSeconds", 0.6f,
+                "How long she takes to move back to her own movement when a restraint lets her go (seconds; 0 = at once). A restraint may set its own.");
             var ignore = cfg.Bind("Pose", "IgnoreMeshes", BodyMeasurer.DefaultIgnore,
                 "Her meshes (renderer names, a regular expression) the body model leaves out: hair, internal parts, props.");
             var skin = cfg.Bind("Pose", "SkinMeshes", BodyMeasurer.DefaultSkin,
@@ -170,12 +175,12 @@ namespace FMF.Pose
             TakePending();
             float now = Time.unscaledTime;
             foreach (var run in _runs)
-                if (!run.Remeasured && now - run.Started >= 0.5f) { run.Remeasured = true; _measureSoon = true; }
+                if (!run.Remeasured && now - run.Started >= run.BlendIn + 0.5f) { run.Remeasured = true; _measureSoon = true; }
             if (_measureSoon || (_wanted && _body == null && now - _failedAt > 5f)) MeasureNow(rig);
             else if (_body != null && Time.frameCount % 60 == 0 && Signature(rig) != _signature) MeasureNow(rig);
             foreach (var run in _runs.ToArray())
             {
-                if (run.Checked || now - run.Started < 1.25f) continue;
+                if (run.Checked || now - run.Started < Math.Max(1.25f, run.BlendIn + 0.75f)) continue;
                 run.Checked = true;
                 if (_checkOnPutOn != null && !_checkOnPutOn.Value) continue;
                 try { _checks.Add(PrepareCheck(run, rig)); }
@@ -189,14 +194,26 @@ namespace FMF.Pose
         {
             try
             {
-                if (_runs.Count == 0) { GoIdle(); return; }
+                if (_runs.Count == 0)
+                {
+                    GoIdle();
+                    // easing back to her animation: the animator wrote this frame; mix from the pose she was let go in
+                    if (_blend != null && _blend.Active && _rig != null && _blend.For(_rig) && _rig.Alive) _blend.Apply();
+                    return;
+                }
                 var rig = Rig();
                 if (rig == null) return;
+                if (_blend != null && !_blend.For(rig)) _blend = null; // she was replaced
+                if (_blend != null && _blend.Active) rig.ResetTwists();
                 _idle = false;
                 long t0 = Stopwatch.GetTimestamp();
                 rig.UseDrawnLengths();
                 _usedFrame = Time.frameCount;
-                try { SolveAll(rig); }
+                try
+                {
+                    SolveAll(rig);
+                    _blend?.Apply();
+                }
                 finally { rig.RestoreAnimated(); }
                 _frameMs = Ms(Stopwatch.GetTimestamp() - t0);
                 _frameMsMax = Math.Max(_frameMsMax * 0.999, _frameMs);
@@ -471,6 +488,7 @@ namespace FMF.Pose
             }
             r.HipDrop = r.SpreadBefore = r.SpreadAfter = 0f;
             r.TorsoMiss = r.Overlap = 0f;
+            r.Blend = _blend == null ? 1f : _blend.Weight;
             r.OverlapAt = r.Moved = "";
             r.Frame = frame;
         }
@@ -713,16 +731,32 @@ namespace FMF.Pose
         private static string Start(PoseRequest r)
         {
             if (Find(r) != null) return null;
-            if (Rig() == null) return "no player";
-            _runs.Add(new Run { R = r, Order = ++_order, Started = Time.unscaledTime });
+            var rig = Rig();
+            if (rig == null) return "no player";
+            float blend = Seconds(r.BlendInSeconds, _blendIn);
+            BeginBlend(rig, blend);
+            _runs.Add(new Run { R = r, Order = ++_order, Started = Time.unscaledTime, BlendIn = blend });
             Plugin.Logger.LogInfo("[SFM] pose: " + r.Id + " started (" + _runs.Count + " running)");
             return null;
+        }
+
+        private static float Seconds(float asked, ConfigEntry<float> fallback) =>
+            Mathf.Clamp(asked >= 0f ? asked : fallback?.Value ?? 0f, 0f, 10f);
+
+        /// <summary>A blend from how she is drawn now (in Update, or a hook after FMF's LateUpdate, the bones hold the last pose
+        /// drawn - a pose that was blending is taken over where it is).</summary>
+        private static void BeginBlend(HerRig rig, float seconds)
+        {
+            if (_blend == null || !_blend.For(rig)) _blend = rig.Alive ? new PoseBlend(rig) : null;
+            _blend?.Begin(seconds);
         }
 
         private static bool Stop(PoseRequest r)
         {
             var run = Find(r);
             if (run == null) return false;
+            var rig = Rig();
+            if (rig != null) BeginBlend(rig, Seconds(r.BlendOutSeconds, _blendOut));
             _runs.Remove(run);
             string ms = run.MsFrames == 0 ? "-" : (run.MsSum / run.MsFrames).ToString("0.000", CultureInfo.InvariantCulture) + " ms (max " + run.MsMax.ToString("0.000", CultureInfo.InvariantCulture) + ")";
             Plugin.Logger.LogInfo("[SFM] pose: " + r.Id + " stopped after " + run.MsFrames + " frames, solve " + ms);
